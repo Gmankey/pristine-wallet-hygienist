@@ -1,29 +1,5 @@
-import { Exposure, ProtocolProfile, ThreatEvent } from '@sentinel/shared';
-
-const protocolCatalog: ProtocolProfile[] = [
-  {
-    id: 'proto-a',
-    name: 'ProtoA Dex',
-    chainId: 10143,
-    contracts: ['0x1111111111111111111111111111111111111111', '0xaaaa00000000000000000000000000000000aaaa'],
-    officialChannels: {
-      x: 'https://x.com/protoa',
-      statusPage: 'https://status.protoa.example',
-      blog: 'https://blog.protoa.example',
-    },
-  },
-  {
-    id: 'yield-vault',
-    name: 'YieldVault',
-    chainId: 10143,
-    contracts: ['0x2222222222222222222222222222222222222222'],
-    officialChannels: {
-      x: 'https://x.com/yieldvault',
-      discordAnnouncements: 'https://discord.gg/yieldvault',
-      statusPage: 'https://status.yieldvault.example',
-    },
-  },
-];
+import { Exposure, ThreatEvent } from '@sentinel/shared';
+import { protocolCatalog } from './catalog.js';
 
 export function buildMockExposure(walletAddress: string, chainId: number): Exposure {
   return {

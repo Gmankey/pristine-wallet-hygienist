@@ -6,7 +6,7 @@
 - [ ] Add env schema for RPC/API keys
 
 ## Phase 1 — Core Backend
-- [x] `POST /scan` wallet exposure scan (mocked onchain data for now)
+- [~] `POST /scan` wallet exposure scan (RPC-native balance + Approval-log scanner for token catalog, with mock fallback)
 - [x] `POST /intel/poll` threat fetch (allowlisted-source model, mocked feed)
 - [x] `POST /match` exposure-threshold matching
 - [x] `POST /plan` fix action generation

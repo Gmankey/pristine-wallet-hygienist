@@ -27,4 +27,12 @@ Server: `http://localhost:8787`
 
 ## Notes
 
-Current implementation uses mocked exposure + threat feed to lock API contracts before real chain/source integration.
+`/scan` now attempts RPC-based exposure scan first and falls back to mock data if RPC is unavailable.
+
+Set environment variable for real scan:
+
+```bash
+export MONAD_RPC_URL=https://testnet-rpc.monad.xyz
+```
+
+Current threat feed is still mocked to lock API contracts before real source ingestion.

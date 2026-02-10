@@ -4,6 +4,7 @@ import { computeScore, Exposure, ThreatEvent } from '@sentinel/shared';
 import { z } from 'zod';
 import { buildFixPlan, matchThreats } from './logic.js';
 import { buildMockExposure, buildMockThreats } from './mockData.js';
+import { buildExposure } from './scanner.js';
 
 const app = express();
 app.use(cors());
@@ -31,14 +32,19 @@ app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'sentinel-api', ts: new Date().toISOString() });
 });
 
-app.post('/scan', (req, res) => {
+app.post('/scan', async (req, res) => {
   const parsed = scanSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  const exposure = buildMockExposure(parsed.data.walletAddress, parsed.data.chainId);
-  const scoreBefore = computeScore(exposure.approvals, []);
-
-  return res.json({ exposure, scoreBefore });
+  try {
+    const exposure = await buildExposure(parsed.data.walletAddress, parsed.data.chainId);
+    const scoreBefore = computeScore(exposure.approvals, []);
+    return res.json({ exposure, scoreBefore, source: 'rpc' });
+  } catch {
+    const exposure = buildMockExposure(parsed.data.walletAddress, parsed.data.chainId);
+    const scoreBefore = computeScore(exposure.approvals, []);
+    return res.json({ exposure, scoreBefore, source: 'mock' });
+  }
 });
 
 app.post('/intel/poll', (req, res) => {

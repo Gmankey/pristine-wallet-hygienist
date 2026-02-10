@@ -32,12 +32,14 @@ declare global {
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
   const [chainId, setChainId] = useState(10143);
+  const [demoMode, setDemoMode] = useState(true);
   const [loading, setLoading] = useState(false);
   const [executing, setExecuting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [exposure, setExposure] = useState<Exposure | null>(null);
   const [threats, setThreats] = useState<ThreatEvent[]>([]);
+  const [intelSource, setIntelSource] = useState<string | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [actions, setActions] = useState<FixAction[]>([]);
   const [selectedActionIds, setSelectedActionIds] = useState<Record<string, boolean>>({});
@@ -81,8 +83,9 @@ export function App() {
       setScoreBefore(scan.scoreBefore);
 
       const protocols = (scan.exposure.protocols ?? []).map((p) => p.name);
-      const intel = await apiPost<{ threats: ThreatEvent[] }>('/intel/poll', { protocols });
+      const intel = await apiPost<{ threats: ThreatEvent[]; source: string }>('/intel/poll', { protocols, demoMode });
       setThreats(intel.threats);
+      setIntelSource(intel.source);
 
       const match = await apiPost<{ alerts: Alert[]; scoreAfterAlerts: { total: number } }>('/match', {
         exposure: scan.exposure,
@@ -142,6 +145,10 @@ export function App() {
           Chain ID
           <input type="number" value={chainId} onChange={(e) => setChainId(Number(e.target.value))} />
         </label>
+        <label className="toggle">
+          Demo Mode
+          <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
+        </label>
         <button type="button" onClick={connectInjectedWallet}>Connect Wallet</button>
         <button type="button" onClick={runScanFlow} disabled={loading}>
           {loading ? 'Scanning…' : 'Scan + Match + Plan'}
@@ -169,6 +176,7 @@ export function App() {
 
       <section className="card">
         <h3>Threat Feed</h3>
+        <p>Source mode: <strong>{intelSource ?? '-'}</strong></p>
         <ul>
           {threats.map((t) => (
             <li key={t.id}>

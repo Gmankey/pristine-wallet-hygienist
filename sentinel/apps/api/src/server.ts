@@ -19,6 +19,7 @@ const scanSchema = z.object({
 
 const intelSchema = z.object({
   protocols: z.array(z.string()).default([]),
+  demoMode: z.boolean().optional(),
 });
 
 const matchSchema = z.object({
@@ -53,9 +54,23 @@ app.post('/intel/poll', async (req, res) => {
   const parsed = intelSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
+  const demoMode = parsed.data.demoMode ?? true;
   const selectedProtocols = protocolCatalog.filter((p) =>
     parsed.data.protocols.length > 0 ? parsed.data.protocols.some((name) => name.toLowerCase() === p.name.toLowerCase()) : true,
   );
+
+  if (demoMode) {
+    const threats = buildMockThreats().filter((t) =>
+      parsed.data.protocols.length > 0 ? parsed.data.protocols.some((p) => p.toLowerCase() === (t.protocolName ?? '').toLowerCase()) : true,
+    );
+
+    return res.json({
+      threats,
+      polledAt: new Date().toISOString(),
+      sourceCount: threats.length,
+      source: 'demo-mock',
+    });
+  }
 
   try {
     const threats = await pollOfficialIntel(selectedProtocols);
@@ -70,7 +85,7 @@ app.post('/intel/poll', async (req, res) => {
     parsed.data.protocols.length > 0 ? parsed.data.protocols.some((p) => p.toLowerCase() === (t.protocolName ?? '').toLowerCase()) : true,
   );
 
-  return res.json({ threats, polledAt: new Date().toISOString(), sourceCount: threats.length, source: 'mock' });
+  return res.json({ threats, polledAt: new Date().toISOString(), sourceCount: threats.length, source: 'mock-fallback' });
 });
 
 app.post('/match', (req, res) => {

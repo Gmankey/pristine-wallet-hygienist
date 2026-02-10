@@ -46,28 +46,33 @@ export function buildMockExposure(walletAddress: string, chainId: number): Expos
 export function buildMockThreats(): ThreatEvent[] {
   return [
     {
-      id: 'threat-1',
+      id: 'threat-lifi-incident',
       occurredAt: new Date(Date.now() - 3600_000 * 2).toISOString(),
-      sourceUrl: 'https://x.com/protoa/status/123',
+      sourceUrl: 'https://li.fi/knowledge-hub/incident-report-16th-july/',
       sourceType: 'official-social',
-      protocolName: 'ProtoA Dex',
-      relatedContracts: ['0x1111111111111111111111111111111111111111'],
-      relatedTokens: ['PRA'],
-      title: 'Emergency advisory: revoke approvals to legacy router',
-      summary: 'ProtoA announced a compromised integration path on the legacy router and recommends immediate revoke.',
+      protocolName: 'LI.FI',
+      relatedContracts: [
+        '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+        '0x341e94069f53234fE6DabeF707aD424830525715',
+      ],
+      relatedTokens: ['USDC', 'USDT', 'DAI'],
+      title: 'LI.FI incident pattern detected: infinite approvals at risk',
+      summary:
+        'Official LI.FI communications indicate wallets with infinite approvals were at risk during exploit conditions. Immediate revoke is recommended for exposed spender contracts.',
       severity: 'critical',
     },
     {
-      id: 'threat-2',
-      occurredAt: new Date(Date.now() - 3600_000 * 6).toISOString(),
-      sourceUrl: 'https://status.yieldvault.example/incidents/42',
-      sourceType: 'status-page',
-      protocolName: 'YieldVault',
-      relatedContracts: ['0x2222222222222222222222222222222222222222'],
-      relatedTokens: ['YLD'],
-      title: 'Withdrawals paused during incident review',
-      summary: 'YieldVault temporarily paused withdrawals while reviewing anomalous accounting behavior.',
-      severity: 'high',
+      id: 'threat-shmonad-advisory',
+      occurredAt: new Date(Date.now() - 3600_000 * 8).toISOString(),
+      sourceUrl: 'https://docs.shmonad.xyz/',
+      sourceType: 'official-social',
+      protocolName: 'shMonad',
+      relatedContracts: ['0x1B68626dCa36c7fE922fD2d55E4f631d962dE19c'],
+      relatedTokens: ['shMON'],
+      title: 'Protocol advisory monitor active for shMonad',
+      summary:
+        'No confirmed exploit, but Sentinel flags protocol-linked approvals for watch when elevated ecosystem risk is present.',
+      severity: 'medium',
     },
   ];
 }

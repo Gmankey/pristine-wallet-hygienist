@@ -15,10 +15,12 @@ npm run dev:web
 
 Current UI supports:
 - Wallet address + chain input
+- Demo Mode toggle (ON by default for reliable hackathon demo alerts)
 - One-click scan → intel poll → match → plan
 - Score card (before/after + expected delta)
 - Threat feed, matched alerts, fix action list
+- Action toggles + execution payload preview
 
 Pending in next slice:
-- Real wallet connect (wagmi/viem)
-- Action toggles + execution endpoint wiring
+- Full wallet connect with wagmi/viem + Monad chain config
+- Onchain transaction signing for revoke actions

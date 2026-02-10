@@ -1,4 +1,4 @@
-import { Alert, Approval, ScoreBreakdown } from './types';
+import { Alert, Approval, ScoreBreakdown } from './types.js';
 
 const clamp = (n: number, min = 0, max = 100) => Math.max(min, Math.min(max, n));
 

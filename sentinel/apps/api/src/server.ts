@@ -1,0 +1,105 @@
+import cors from 'cors';
+import express from 'express';
+import { computeScore, Exposure, ThreatEvent } from '@sentinel/shared';
+import { z } from 'zod';
+import { buildFixPlan, matchThreats } from './logic.js';
+import { buildMockExposure, buildMockThreats } from './mockData.js';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const scanSchema = z.object({
+  walletAddress: z.string().min(10),
+  chainId: z.number().int().positive().default(10143),
+});
+
+const intelSchema = z.object({
+  protocols: z.array(z.string()).default([]),
+});
+
+const matchSchema = z.object({
+  exposure: z.any(),
+  threats: z.any(),
+});
+
+const planSchema = z.object({
+  alerts: z.any(),
+});
+
+app.get('/health', (_req, res) => {
+  res.json({ ok: true, service: 'sentinel-api', ts: new Date().toISOString() });
+});
+
+app.post('/scan', (req, res) => {
+  const parsed = scanSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const exposure = buildMockExposure(parsed.data.walletAddress, parsed.data.chainId);
+  const scoreBefore = computeScore(exposure.approvals, []);
+
+  return res.json({ exposure, scoreBefore });
+});
+
+app.post('/intel/poll', (req, res) => {
+  const parsed = intelSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const threats = buildMockThreats().filter((t) =>
+    parsed.data.protocols.length > 0 ? parsed.data.protocols.some((p) => p.toLowerCase() === (t.protocolName ?? '').toLowerCase()) : true,
+  );
+
+  return res.json({ threats, polledAt: new Date().toISOString(), sourceCount: threats.length });
+});
+
+app.post('/match', (req, res) => {
+  const parsed = matchSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const exposure = parsed.data.exposure as Exposure;
+  const threats = parsed.data.threats as ThreatEvent[];
+
+  const alerts = matchThreats(exposure, threats);
+  const scoreAfterAlerts = computeScore(exposure.approvals, alerts);
+
+  return res.json({ alerts, scoreAfterAlerts });
+});
+
+app.post('/plan', (req, res) => {
+  const parsed = planSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const plan = buildFixPlan(parsed.data.alerts);
+  return res.json(plan);
+});
+
+app.post('/execute/revokes', (req, res) => {
+  const actionSchema = z.object({
+    walletAddress: z.string().min(10),
+    actions: z.array(
+      z.object({
+        id: z.string(),
+        type: z.literal('revoke-approval'),
+        revoke: z.object({ tokenAddress: z.string(), spender: z.string() }),
+      }),
+    ),
+  });
+
+  const parsed = actionSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const txs = parsed.data.actions.map((a, i) => ({
+    actionId: a.id,
+    to: a.revoke.tokenAddress,
+    data: `approve(${a.revoke.spender},0)`,
+    nonceHint: i,
+    status: 'needs-signature',
+  }));
+
+  return res.json({ txs });
+});
+
+const port = Number(process.env.PORT ?? 8787);
+app.listen(port, () => {
+  console.log(`Sentinel API listening on http://localhost:${port}`);
+});

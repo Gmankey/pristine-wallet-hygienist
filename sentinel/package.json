@@ -1,0 +1,13 @@
+{
+  "name": "sentinel",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace @sentinel/api run dev",
+    "build": "npm run -ws build"
+  }
+}

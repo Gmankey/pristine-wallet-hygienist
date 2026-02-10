@@ -6,11 +6,11 @@
 - [ ] Add env schema for RPC/API keys
 
 ## Phase 1 — Core Backend
-- [ ] `POST /scan` wallet exposure scan
-- [ ] `POST /intel/poll` threat fetch (allowlisted sources)
-- [ ] `POST /match` exposure-threshold matching
-- [ ] `POST /plan` fix action generation
-- [ ] Revoke tx builder utility
+- [x] `POST /scan` wallet exposure scan (mocked onchain data for now)
+- [x] `POST /intel/poll` threat fetch (allowlisted-source model, mocked feed)
+- [x] `POST /match` exposure-threshold matching
+- [x] `POST /plan` fix action generation
+- [x] Revoke tx builder utility (`POST /execute/revokes`)
 
 ## Phase 2 — Frontend
 - [ ] Wallet connect (Monad testnet)

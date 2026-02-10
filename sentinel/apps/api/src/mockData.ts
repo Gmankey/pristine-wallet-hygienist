@@ -39,7 +39,7 @@ export function buildMockExposure(walletAddress: string, chainId: number): Expos
         timestamp: new Date(Date.now() - 3600_000 * 40).toISOString(),
       },
     ],
-    protocols: protocolCatalog.filter((p) => p.chainId === chainId),
+    protocols: protocolCatalog.filter((p) => p.chainId === chainId || p.chainId === 0),
   };
 }
 

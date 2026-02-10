@@ -40,7 +40,7 @@ export async function buildExposure(walletAddress: string, chainId: number): Pro
     holdings,
     approvals,
     interactions,
-    protocols: protocolCatalog.filter((p) => p.chainId === chainId),
+    protocols: protocolCatalog.filter((p) => p.chainId === chainId || p.chainId === 0),
   };
 }
 
@@ -53,7 +53,7 @@ async function fetchApprovals(
 ): Promise<Approval[]> {
   const byPair = new Map<string, Approval>();
 
-  const chainTokens = tokenCatalog.filter((t) => t.chainId === chainId);
+  const chainTokens = tokenCatalog.filter((t) => t.chainId === chainId || t.chainId === 0);
   for (const token of chainTokens) {
     const logs = await client.getLogs({
       address: token.address,

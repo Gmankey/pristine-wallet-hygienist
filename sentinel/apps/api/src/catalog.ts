@@ -25,7 +25,7 @@ export const protocolCatalog: ProtocolProfile[] = [
   {
     id: 'lifi',
     name: 'LI.FI',
-    chainId: 10143,
+    chainId: 0,
     contracts: [
       // Known LI.FI contracts cited in official incident/revoke communications
       '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
@@ -50,9 +50,9 @@ export const tokenCatalog: TokenCatalogEntry[] = [
   },
   {
     symbol: 'LIFI',
-    // TODO: replace with real LI.FI-related token/spender target for your chosen network
+    // Placeholder token address; protocol monitoring still works via LI.FI contracts/channels
     address: '0x0000000000000000000000000000000000002b22',
-    chainId: 10143,
+    chainId: 0,
     protocolId: 'lifi',
   },
 ];

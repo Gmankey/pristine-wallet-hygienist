@@ -42,3 +42,5 @@ Threat feed now attempts official-source polling first (`statusPage`, `blog`, `x
 You should replace placeholder entries in:
 - `src/catalog.ts` protocol URLs (official channels)
 - `src/catalog.ts` token addresses
+
+Note: `chainId: 0` in catalog means "all networks" (cross-chain/global monitoring profile).

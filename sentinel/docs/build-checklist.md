@@ -14,11 +14,11 @@
 
 ## Phase 2 — Frontend
 - [ ] Wallet connect (Monad testnet)
-- [ ] Scan dashboard
-- [ ] Alerts table (severity/confidence/source)
-- [ ] Fix planner UI with toggles
+- [x] Scan dashboard
+- [x] Alerts table (severity/confidence/source)
+- [x] Fix planner UI (read-only list for now; toggles next)
 - [ ] Execute revokes flow
-- [ ] Before/after score view
+- [x] Before/after score view
 
 ## Phase 3 — Demo + Submission
 - [ ] Seed test wallet with known risky approvals

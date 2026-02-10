@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev:api": "npm --workspace @sentinel/api run dev",
+    "dev:web": "npm --workspace @sentinel/web run dev",
     "build": "npm run -ws build"
   }
 }

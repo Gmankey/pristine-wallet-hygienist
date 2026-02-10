@@ -13,11 +13,11 @@
 - [x] Revoke tx builder utility (`POST /execute/revokes`)
 
 ## Phase 2 — Frontend
-- [ ] Wallet connect (Monad testnet)
+- [~] Wallet connect (prototype injected-wallet connect; wagmi/Monad network wiring pending)
 - [x] Scan dashboard
 - [x] Alerts table (severity/confidence/source)
-- [x] Fix planner UI (read-only list for now; toggles next)
-- [ ] Execute revokes flow
+- [x] Fix planner UI with toggles
+- [x] Execute revokes flow (tx payload preview wired)
 - [x] Before/after score view
 
 ## Phase 3 — Demo + Submission

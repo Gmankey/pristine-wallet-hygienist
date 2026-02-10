@@ -1,44 +1,90 @@
 import { useMemo, useState } from 'react';
 import { apiPost } from './api.js';
 
-type Exposure = any;
-type ThreatEvent = any;
-type Alert = any;
-type FixAction = any;
+type Exposure = {
+  approvals?: Array<{ tokenAddress: string; spender: string }>;
+  protocols?: Array<{ name: string }>;
+  holdings?: Array<{ symbol: string }>;
+};
+
+type ThreatEvent = { id: string; severity: string; title: string; sourceUrl: string };
+type Alert = { id: string; severity: string; matchType: string; confidence: number; rationale: string };
+type FixAction = {
+  id: string;
+  type: 'revoke-approval' | 'pause-protocol' | 'watch-only';
+  reason: string;
+  urgency: 'now' | 'today' | 'monitor';
+  revoke?: { tokenAddress: string; spender: string };
+};
+
+type ExecuteResponse = {
+  txs: Array<{ actionId: string; to: string; data: string; status: string }>;
+};
+
+declare global {
+  interface Window {
+    ethereum?: {
+      request: (args: { method: string }) => Promise<string[]>;
+    };
+  }
+}
 
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
   const [chainId, setChainId] = useState(10143);
   const [loading, setLoading] = useState(false);
+  const [executing, setExecuting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [exposure, setExposure] = useState<Exposure | null>(null);
   const [threats, setThreats] = useState<ThreatEvent[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [actions, setActions] = useState<FixAction[]>([]);
-  const [scoreBefore, setScoreBefore] = useState<any>(null);
-  const [scoreAfterAlerts, setScoreAfterAlerts] = useState<any>(null);
+  const [selectedActionIds, setSelectedActionIds] = useState<Record<string, boolean>>({});
+  const [executionTxs, setExecutionTxs] = useState<ExecuteResponse['txs']>([]);
+  const [scoreBefore, setScoreBefore] = useState<{ total: number } | null>(null);
+  const [scoreAfterAlerts, setScoreAfterAlerts] = useState<{ total: number } | null>(null);
   const [expectedDelta, setExpectedDelta] = useState<number | null>(null);
 
   const criticalAlerts = useMemo(() => alerts.filter((a) => a.severity === 'critical').length, [alerts]);
+  const selectedActions = useMemo(
+    () => actions.filter((a) => selectedActionIds[a.id]),
+    [actions, selectedActionIds],
+  );
+
+  async function connectInjectedWallet() {
+    setError(null);
+    if (!window.ethereum) {
+      setError('No injected wallet found. Install MetaMask/Rabby to connect quickly in this prototype.');
+      return;
+    }
+
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      if (accounts?.[0]) setWalletAddress(accounts[0]);
+    } catch (e: any) {
+      setError(e.message || 'Wallet connection failed');
+    }
+  }
 
   async function runScanFlow() {
     setLoading(true);
     setError(null);
+    setExecutionTxs([]);
 
     try {
-      const scan = await apiPost<{ exposure: Exposure; scoreBefore: any }>('/scan', {
+      const scan = await apiPost<{ exposure: Exposure; scoreBefore: { total: number } }>('/scan', {
         walletAddress,
         chainId,
       });
       setExposure(scan.exposure);
       setScoreBefore(scan.scoreBefore);
 
-      const protocols = (scan.exposure.protocols ?? []).map((p: any) => p.name);
+      const protocols = (scan.exposure.protocols ?? []).map((p) => p.name);
       const intel = await apiPost<{ threats: ThreatEvent[] }>('/intel/poll', { protocols });
       setThreats(intel.threats);
 
-      const match = await apiPost<{ alerts: Alert[]; scoreAfterAlerts: any }>('/match', {
+      const match = await apiPost<{ alerts: Alert[]; scoreAfterAlerts: { total: number } }>('/match', {
         exposure: scan.exposure,
         threats: intel.threats,
       });
@@ -50,10 +96,33 @@ export function App() {
       });
       setActions(plan.actions);
       setExpectedDelta(plan.expectedDelta);
+      setSelectedActionIds(Object.fromEntries(plan.actions.map((a) => [a.id, a.type === 'revoke-approval'])));
     } catch (e: any) {
       setError(e.message || String(e));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function executeSelected() {
+    const revokeActions = selectedActions.filter((a) => a.type === 'revoke-approval');
+    if (revokeActions.length === 0) {
+      setError('Select at least one revoke action to execute.');
+      return;
+    }
+
+    setExecuting(true);
+    setError(null);
+    try {
+      const result = await apiPost<ExecuteResponse>('/execute/revokes', {
+        walletAddress,
+        actions: revokeActions,
+      });
+      setExecutionTxs(result.txs);
+    } catch (e: any) {
+      setError(e.message || String(e));
+    } finally {
+      setExecuting(false);
     }
   }
 
@@ -73,7 +142,8 @@ export function App() {
           Chain ID
           <input type="number" value={chainId} onChange={(e) => setChainId(Number(e.target.value))} />
         </label>
-        <button onClick={runScanFlow} disabled={loading}>
+        <button type="button" onClick={connectInjectedWallet}>Connect Wallet</button>
+        <button type="button" onClick={runScanFlow} disabled={loading}>
           {loading ? 'Scanning…' : 'Scan + Match + Plan'}
         </button>
       </section>
@@ -102,7 +172,10 @@ export function App() {
         <ul>
           {threats.map((t) => (
             <li key={t.id}>
-              <strong>[{t.severity}]</strong> {t.title} — <a href={t.sourceUrl} target="_blank">source</a>
+              <strong>[{t.severity}]</strong> {t.title} —{' '}
+              <a href={t.sourceUrl} target="_blank" rel="noreferrer">
+                source
+              </a>
             </li>
           ))}
         </ul>
@@ -124,10 +197,37 @@ export function App() {
         <ul>
           {actions.map((a) => (
             <li key={a.id}>
-              <strong>{a.type}</strong> — {a.reason} ({a.urgency})
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={!!selectedActionIds[a.id]}
+                  onChange={(e) => setSelectedActionIds((prev) => ({ ...prev, [a.id]: e.target.checked }))}
+                />
+                <span>
+                  <strong>{a.type}</strong> — {a.reason} ({a.urgency})
+                </span>
+              </label>
             </li>
           ))}
         </ul>
+        <button type="button" onClick={executeSelected} disabled={executing || selectedActions.length === 0}>
+          {executing ? 'Preparing txs…' : `Execute selected (${selectedActions.length})`}
+        </button>
+      </section>
+
+      <section className="card">
+        <h3>Execution Preview</h3>
+        {executionTxs.length === 0 ? (
+          <p>No tx payloads yet.</p>
+        ) : (
+          <ul>
+            {executionTxs.map((tx) => (
+              <li key={tx.actionId}>
+                <code>{tx.data}</code> on <code>{tx.to}</code> — {tx.status}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

@@ -7,6 +7,7 @@ import { buildMockExposure, buildMockThreats } from './mockData.js';
 import { buildExposure } from './scanner.js';
 import { pollOfficialIntel } from './intel.js';
 import { protocolCatalog } from './catalog.js';
+import { getDemoSeed } from './demo.js';
 
 const app = express();
 app.use(cors());
@@ -33,6 +34,10 @@ const planSchema = z.object({
 
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'sentinel-api', ts: new Date().toISOString() });
+});
+
+app.get('/demo/seed', (_req, res) => {
+  res.json(getDemoSeed());
 });
 
 app.post('/scan', async (req, res) => {

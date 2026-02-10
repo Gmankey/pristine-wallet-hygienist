@@ -14,6 +14,7 @@ Server: `http://localhost:8787`
 ## Endpoints
 
 - `GET /health`
+- `GET /demo/seed`
 - `POST /scan`
   - body: `{ "walletAddress": "0x...", "chainId": 10143 }`
 - `POST /intel/poll`

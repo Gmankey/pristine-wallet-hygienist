@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { apiPost } from './api.js';
+import { apiGet, apiPost } from './api.js';
 
 type Exposure = {
   approvals?: Array<{ tokenAddress: string; spender: string }>;
@@ -19,6 +19,12 @@ type FixAction = {
 
 type ExecuteResponse = {
   txs: Array<{ actionId: string; to: string; data: string; status: string }>;
+};
+
+type DemoSeed = {
+  walletAddress: string;
+  chainId: number;
+  recommendedSteps: string[];
 };
 
 declare global {
@@ -44,6 +50,7 @@ export function App() {
   const [actions, setActions] = useState<FixAction[]>([]);
   const [selectedActionIds, setSelectedActionIds] = useState<Record<string, boolean>>({});
   const [executionTxs, setExecutionTxs] = useState<ExecuteResponse['txs']>([]);
+  const [recommendedSteps, setRecommendedSteps] = useState<string[]>([]);
   const [scoreBefore, setScoreBefore] = useState<{ total: number } | null>(null);
   const [scoreAfterAlerts, setScoreAfterAlerts] = useState<{ total: number } | null>(null);
   const [expectedDelta, setExpectedDelta] = useState<number | null>(null);
@@ -66,6 +73,19 @@ export function App() {
       if (accounts?.[0]) setWalletAddress(accounts[0]);
     } catch (e: any) {
       setError(e.message || 'Wallet connection failed');
+    }
+  }
+
+  async function loadDemoSeed() {
+    setError(null);
+    try {
+      const seed = await apiGet<DemoSeed>('/demo/seed');
+      setWalletAddress(seed.walletAddress);
+      setChainId(seed.chainId);
+      setRecommendedSteps(seed.recommendedSteps);
+      setDemoMode(true);
+    } catch (e: any) {
+      setError(e.message || 'Failed to load demo seed');
     }
   }
 
@@ -149,6 +169,7 @@ export function App() {
           Demo Mode
           <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
         </label>
+        <button type="button" onClick={loadDemoSeed}>Load Demo Seed</button>
         <button type="button" onClick={connectInjectedWallet}>Connect Wallet</button>
         <button type="button" onClick={runScanFlow} disabled={loading}>
           {loading ? 'Scanning…' : 'Scan + Match + Plan'}
@@ -156,6 +177,17 @@ export function App() {
       </section>
 
       {error && <section className="card error">{error}</section>}
+
+      {recommendedSteps.length > 0 && (
+        <section className="card">
+          <h3>Demo Steps</h3>
+          <ol>
+            {recommendedSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section className="grid">
         <div className="card">

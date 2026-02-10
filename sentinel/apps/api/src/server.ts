@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { buildFixPlan, matchThreats } from './logic.js';
 import { buildMockExposure, buildMockThreats } from './mockData.js';
 import { buildExposure } from './scanner.js';
+import { pollOfficialIntel } from './intel.js';
+import { protocolCatalog } from './catalog.js';
 
 const app = express();
 app.use(cors());
@@ -47,15 +49,28 @@ app.post('/scan', async (req, res) => {
   }
 });
 
-app.post('/intel/poll', (req, res) => {
+app.post('/intel/poll', async (req, res) => {
   const parsed = intelSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const selectedProtocols = protocolCatalog.filter((p) =>
+    parsed.data.protocols.length > 0 ? parsed.data.protocols.some((name) => name.toLowerCase() === p.name.toLowerCase()) : true,
+  );
+
+  try {
+    const threats = await pollOfficialIntel(selectedProtocols);
+    if (threats.length > 0) {
+      return res.json({ threats, polledAt: new Date().toISOString(), sourceCount: threats.length, source: 'official' });
+    }
+  } catch {
+    // fall through to mock
+  }
 
   const threats = buildMockThreats().filter((t) =>
     parsed.data.protocols.length > 0 ? parsed.data.protocols.some((p) => p.toLowerCase() === (t.protocolName ?? '').toLowerCase()) : true,
   );
 
-  return res.json({ threats, polledAt: new Date().toISOString(), sourceCount: threats.length });
+  return res.json({ threats, polledAt: new Date().toISOString(), sourceCount: threats.length, source: 'mock' });
 });
 
 app.post('/match', (req, res) => {

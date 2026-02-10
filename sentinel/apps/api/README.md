@@ -35,4 +35,10 @@ Set environment variable for real scan:
 export MONAD_RPC_URL=https://testnet-rpc.monad.xyz
 ```
 
-Current threat feed is still mocked to lock API contracts before real source ingestion.
+Threat feed now attempts official-source polling first (`statusPage`, `blog`, `x`) and falls back to mock events if no security signal is detected.
+
+## Important (for real results)
+
+You should replace placeholder entries in:
+- `src/catalog.ts` protocol URLs (official channels)
+- `src/catalog.ts` token addresses

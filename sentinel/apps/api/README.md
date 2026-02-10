@@ -15,6 +15,10 @@ Server: `http://localhost:8787`
 
 - `GET /health`
 - `GET /demo/seed`
+- `POST /monitor/start`
+- `POST /monitor/stop`
+- `GET /monitor/status?walletAddress=0x...&chainId=10143`
+- `GET /monitor/alerts?walletAddress=0x...&chainId=10143`
 - `POST /scan`
   - body: `{ "walletAddress": "0x...", "chainId": 10143 }`
 - `POST /intel/poll`

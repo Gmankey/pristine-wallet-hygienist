@@ -8,6 +8,7 @@ import { buildExposure } from './scanner.js';
 import { pollOfficialIntel } from './intel.js';
 import { protocolCatalog } from './catalog.js';
 import { getDemoSeed } from './demo.js';
+import { getMonitorAlerts, getMonitorStatus, startMonitor, stopMonitor } from './monitor.js';
 
 const app = express();
 app.use(cors());
@@ -32,12 +33,55 @@ const planSchema = z.object({
   alerts: z.any(),
 });
 
+const monitorStartSchema = z.object({
+  walletAddress: z.string().min(10),
+  chainId: z.number().int().positive().default(10143),
+  demoMode: z.boolean().default(true),
+  intervalSec: z.number().int().min(10).max(3600).default(60),
+});
+
+const monitorStopSchema = z.object({
+  walletAddress: z.string().min(10),
+  chainId: z.number().int().positive().default(10143),
+});
+
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'sentinel-api', ts: new Date().toISOString() });
 });
 
 app.get('/demo/seed', (_req, res) => {
   res.json(getDemoSeed());
+});
+
+app.post('/monitor/start', async (req, res) => {
+  const parsed = monitorStartSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const status = await startMonitor(parsed.data);
+  return res.json(status);
+});
+
+app.post('/monitor/stop', (req, res) => {
+  const parsed = monitorStopSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  return res.json(stopMonitor(parsed.data.walletAddress, parsed.data.chainId));
+});
+
+app.get('/monitor/status', (req, res) => {
+  const walletAddress = String(req.query.walletAddress ?? '');
+  const chainId = Number(req.query.chainId ?? 10143);
+  if (!walletAddress || Number.isNaN(chainId)) return res.status(400).json({ error: 'walletAddress and chainId required' });
+
+  return res.json(getMonitorStatus(walletAddress, chainId));
+});
+
+app.get('/monitor/alerts', (req, res) => {
+  const walletAddress = String(req.query.walletAddress ?? '');
+  const chainId = Number(req.query.chainId ?? 10143);
+  if (!walletAddress || Number.isNaN(chainId)) return res.status(400).json({ error: 'walletAddress and chainId required' });
+
+  return res.json({ alerts: getMonitorAlerts(walletAddress, chainId) });
 });
 
 app.post('/scan', async (req, res) => {

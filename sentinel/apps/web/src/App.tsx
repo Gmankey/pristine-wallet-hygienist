@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { apiGet, apiPost } from './api.js';
 
 type Exposure = {
@@ -27,6 +27,25 @@ type DemoSeed = {
   recommendedSteps: string[];
 };
 
+type MonitorStatus = {
+  running: boolean;
+  lastRunAt?: string;
+  lastScore?: number;
+  lastSource?: string;
+  lastCriticalCount?: number;
+  lastError?: string;
+  alertCount?: number;
+};
+
+type MonitorAlert = {
+  id: string;
+  createdAt: string;
+  severity: string;
+  title: string;
+  message: string;
+  score?: number;
+};
+
 declare global {
   interface Window {
     ethereum?: {
@@ -51,6 +70,8 @@ export function App() {
   const [selectedActionIds, setSelectedActionIds] = useState<Record<string, boolean>>({});
   const [executionTxs, setExecutionTxs] = useState<ExecuteResponse['txs']>([]);
   const [recommendedSteps, setRecommendedSteps] = useState<string[]>([]);
+  const [monitorStatus, setMonitorStatus] = useState<MonitorStatus>({ running: false });
+  const [monitorAlerts, setMonitorAlerts] = useState<MonitorAlert[]>([]);
   const [scoreBefore, setScoreBefore] = useState<{ total: number } | null>(null);
   const [scoreAfterAlerts, setScoreAfterAlerts] = useState<{ total: number } | null>(null);
   const [expectedDelta, setExpectedDelta] = useState<number | null>(null);
@@ -149,6 +170,52 @@ export function App() {
     }
   }
 
+  async function refreshMonitor() {
+    try {
+      const status = await apiGet<MonitorStatus>(`/monitor/status?walletAddress=${walletAddress}&chainId=${chainId}`);
+      setMonitorStatus(status);
+      const alerts = await apiGet<{ alerts: MonitorAlert[] }>(`/monitor/alerts?walletAddress=${walletAddress}&chainId=${chainId}`);
+      setMonitorAlerts(alerts.alerts);
+    } catch {
+      // ignore refresh errors in UI polling path
+    }
+  }
+
+  async function startBackgroundMonitor() {
+    setError(null);
+    try {
+      const status = await apiPost<MonitorStatus>('/monitor/start', {
+        walletAddress,
+        chainId,
+        demoMode,
+        intervalSec: 60,
+      });
+      setMonitorStatus(status);
+      await refreshMonitor();
+    } catch (e: any) {
+      setError(e.message || 'Failed to start monitor');
+    }
+  }
+
+  async function stopBackgroundMonitor() {
+    setError(null);
+    try {
+      await apiPost('/monitor/stop', { walletAddress, chainId });
+      setMonitorStatus({ running: false });
+      setMonitorAlerts([]);
+    } catch (e: any) {
+      setError(e.message || 'Failed to stop monitor');
+    }
+  }
+
+  useEffect(() => {
+    if (!monitorStatus.running) return;
+    const timer = setInterval(() => {
+      void refreshMonitor();
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [monitorStatus.running, walletAddress, chainId]);
+
   return (
     <div className="page">
       <header>
@@ -174,6 +241,8 @@ export function App() {
         <button type="button" onClick={runScanFlow} disabled={loading}>
           {loading ? 'Scanning…' : 'Scan + Match + Plan'}
         </button>
+        <button type="button" onClick={startBackgroundMonitor}>Start Monitor</button>
+        <button type="button" onClick={stopBackgroundMonitor}>Stop Monitor</button>
       </section>
 
       {error && <section className="card error">{error}</section>}
@@ -188,6 +257,18 @@ export function App() {
           </ol>
         </section>
       )}
+
+      <section className="card">
+        <h3>Autonomous Monitor</h3>
+        <p>Status: <strong>{monitorStatus.running ? 'Running' : 'Stopped'}</strong></p>
+        <p>Last run: <strong>{monitorStatus.lastRunAt ?? '-'}</strong></p>
+        <p>Last score: <strong>{monitorStatus.lastScore ?? '-'}</strong></p>
+        <p>Critical count: <strong>{monitorStatus.lastCriticalCount ?? '-'}</strong></p>
+        <p>Source: <strong>{monitorStatus.lastSource ?? '-'}</strong></p>
+        {monitorStatus.lastError && <p>Last error: <strong>{monitorStatus.lastError}</strong></p>}
+        <p>Alerts generated: <strong>{monitorStatus.alertCount ?? monitorAlerts.length}</strong></p>
+        <button type="button" onClick={refreshMonitor}>Refresh Monitor State</button>
+      </section>
 
       <section className="grid">
         <div className="card">
@@ -264,6 +345,21 @@ export function App() {
             {executionTxs.map((tx) => (
               <li key={tx.actionId}>
                 <code>{tx.data}</code> on <code>{tx.to}</code> — {tx.status}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card">
+        <h3>Proactive Alerts (from monitor)</h3>
+        {monitorAlerts.length === 0 ? (
+          <p>No monitor alerts yet. Start Monitor and wait for first cycle.</p>
+        ) : (
+          <ul>
+            {monitorAlerts.map((a) => (
+              <li key={a.id}>
+                <strong>[{a.severity}] {a.title}</strong> — {a.message} {a.score !== undefined ? `(score: ${a.score})` : ''}
               </li>
             ))}
           </ul>

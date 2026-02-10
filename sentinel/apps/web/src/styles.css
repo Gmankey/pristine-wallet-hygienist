@@ -32,7 +32,7 @@ p {
 
 .controls {
   display: grid;
-  grid-template-columns: 1fr 100px 100px 140px 140px 220px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
   align-items: end;
 }

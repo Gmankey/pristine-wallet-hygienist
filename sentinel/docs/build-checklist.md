@@ -21,7 +21,12 @@
 - [x] Before/after score view
 
 ## Phase 3 — Demo + Submission
-- [ ] Seed test wallet with known risky approvals
+- [x] Seeded deterministic demo mode with known risky approval incident pattern
 - [ ] Record 2-3 min demo
 - [ ] README with architecture + originality disclosure
 - [ ] Submission copy optimized for rolling judging
+
+## Agentic Enhancements
+- [x] In-app autonomous background monitor loop (start/stop/status/alerts)
+- [x] Proactive alert log for new critical matches / score deterioration
+- [ ] External notification channels (Telegram/Discord)

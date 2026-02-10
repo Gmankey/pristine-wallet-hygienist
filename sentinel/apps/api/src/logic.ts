@@ -12,12 +12,12 @@ export function matchThreats(exposure: Exposure, threats: ThreatEvent[]): Alert[
 
     let matchType: Alert['matchType'] = 'watchlist';
     let confidence = 0.35;
-    let rationale = 'Protocol mentioned in threat feed but no direct contract overlap yet.';
+    let rationale = 'You use this protocol, and there is a reported issue. We have not yet matched an exact contract in your wallet approvals.';
 
     if (affectedApprovals.length > 0) {
       matchType = 'direct';
       confidence = 0.95;
-      rationale = 'Exact spender contract in wallet approvals appears in official incident data.';
+      rationale = 'Direct match: a contract you approved appears in the incident/advisory data.';
     } else {
       const protocolMatch = exposure.protocols.some(
         (p) => p.name.toLowerCase() === (threat.protocolName ?? '').toLowerCase(),
@@ -25,13 +25,14 @@ export function matchThreats(exposure: Exposure, threats: ThreatEvent[]): Alert[
       if (protocolMatch) {
         matchType = 'indirect';
         confidence = 0.7;
-        rationale = 'Protocol-level overlap detected between exposure graph and threat event.';
+        rationale = 'Likely exposure: you have activity with this protocol, and there is a related security report.';
       }
     }
 
     alerts.push({
       id: `alert-${threat.id}`,
       threatId: threat.id,
+      protocolName: threat.protocolName,
       matchType,
       confidence,
       severity: threat.severity,
@@ -67,8 +68,9 @@ export function buildFixPlan(alerts: Alert[]): { actions: FixAction[]; expectedD
       actions.push({
         id: `action-pause-${alert.id}`,
         type: 'pause-protocol',
+        targetProtocol: alert.protocolName,
         priority: alert.severity === 'critical' ? 1 : 3,
-        reason: 'Pause interactions with the affected protocol pending more verified updates.',
+        reason: `Temporarily stop using ${alert.protocolName ?? 'this protocol'} until the security update is clearer. This does not revoke approvals by itself.`,
         urgency: alert.severity === 'critical' ? 'now' : 'today',
         expectedRiskReduction: alert.severity === 'critical' ? 12 : 6,
       });

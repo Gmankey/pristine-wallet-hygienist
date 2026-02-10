@@ -56,9 +56,9 @@ export function buildMockThreats(): ThreatEvent[] {
         '0x341e94069f53234fE6DabeF707aD424830525715',
       ],
       relatedTokens: ['USDC', 'USDT', 'DAI'],
-      title: 'LI.FI incident pattern detected: infinite approvals at risk',
+      title: 'Possible LI.FI approval risk',
       summary:
-        'Official LI.FI communications indicate wallets with infinite approvals were at risk during exploit conditions. Immediate revoke is recommended for exposed spender contracts.',
+        'LI.FI previously reported an exploit where wallets with unlimited approvals were at risk. If your wallet approved affected LI.FI spenders, revoke those approvals now.',
       severity: 'critical',
     },
     {
@@ -69,9 +69,9 @@ export function buildMockThreats(): ThreatEvent[] {
       protocolName: 'shMonad',
       relatedContracts: ['0x1B68626dCa36c7fE922fD2d55E4f631d962dE19c'],
       relatedTokens: ['shMON'],
-      title: 'Protocol advisory monitor active for shMonad',
+      title: 'shMonad watch notice (no confirmed hack)',
       summary:
-        'No confirmed exploit, but Sentinel flags protocol-linked approvals for watch when elevated ecosystem risk is present.',
+        'No confirmed shMonad exploit in this demo alert. This is a caution signal to review approvals and wait for official updates if risk rises.',
       severity: 'medium',
     },
   ];

@@ -62,6 +62,7 @@ export interface ThreatEvent {
 export interface Alert {
   id: string;
   threatId: string;
+  protocolName?: string;
   matchType: MatchType;
   confidence: number; // 0..1
   severity: Severity;
@@ -74,6 +75,7 @@ export type ActionType = 'revoke-approval' | 'pause-protocol' | 'watch-only';
 export interface FixAction {
   id: string;
   type: ActionType;
+  targetProtocol?: string;
   priority: number;
   reason: string;
   urgency: 'now' | 'today' | 'monitor';

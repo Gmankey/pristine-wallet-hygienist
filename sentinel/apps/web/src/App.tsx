@@ -7,11 +7,12 @@ type Exposure = {
   holdings?: Array<{ symbol: string }>;
 };
 
-type ThreatEvent = { id: string; severity: string; title: string; sourceUrl: string };
-type Alert = { id: string; severity: string; matchType: string; confidence: number; rationale: string };
+type ThreatEvent = { id: string; severity: string; title: string; summary?: string; sourceUrl: string };
+type Alert = { id: string; protocolName?: string; severity: string; matchType: string; confidence: number; rationale: string };
 type FixAction = {
   id: string;
   type: 'revoke-approval' | 'pause-protocol' | 'watch-only';
+  targetProtocol?: string;
   reason: string;
   urgency: 'now' | 'today' | 'monitor';
   revoke?: { tokenAddress: string; spender: string };
@@ -52,6 +53,19 @@ declare global {
       request: (args: { method: string }) => Promise<string[]>;
     };
   }
+}
+
+function severityPlain(severity: string) {
+  if (severity === 'critical') return 'High risk';
+  if (severity === 'high') return 'Important';
+  if (severity === 'medium') return 'Watch';
+  return 'Low';
+}
+
+function matchPlain(matchType: string) {
+  if (matchType === 'direct') return 'Direct match';
+  if (matchType === 'indirect') return 'Likely match';
+  return 'Possible match';
 }
 
 export function App() {
@@ -293,9 +307,10 @@ export function App() {
         <ul>
           {threats.map((t) => (
             <li key={t.id}>
-              <strong>[{t.severity}]</strong> {t.title} —{' '}
+              <strong>{severityPlain(t.severity)}</strong>: {t.title}
+              {t.summary ? <div>{t.summary}</div> : null}
               <a href={t.sourceUrl} target="_blank" rel="noreferrer">
-                source
+                Source link
               </a>
             </li>
           ))}
@@ -307,7 +322,8 @@ export function App() {
         <ul>
           {alerts.map((a) => (
             <li key={a.id}>
-              <strong>{a.severity}</strong> · {a.matchType} · conf {Math.round(a.confidence * 100)}% — {a.rationale}
+              <strong>{severityPlain(a.severity)}</strong> for <strong>{a.protocolName ?? 'Protocol'}</strong> · {matchPlain(a.matchType)} ({Math.round(a.confidence * 100)}% confidence)
+              <div>{a.rationale}</div>
             </li>
           ))}
         </ul>
@@ -315,6 +331,7 @@ export function App() {
 
       <section className="card">
         <h3>Fix Plan</h3>
+        <p><strong>Important:</strong> "Temporarily stop using" means do not make new transactions with that protocol for now. It does <em>not</em> revoke approvals unless you select a revoke action.</p>
         <ul>
           {actions.map((a) => (
             <li key={a.id}>
@@ -325,7 +342,15 @@ export function App() {
                   onChange={(e) => setSelectedActionIds((prev) => ({ ...prev, [a.id]: e.target.checked }))}
                 />
                 <span>
-                  <strong>{a.type}</strong> — {a.reason} ({a.urgency})
+                  <strong>
+                    {a.type === 'revoke-approval'
+                      ? `Revoke token approval${a.targetProtocol ? ` (${a.targetProtocol})` : ''}`
+                      : a.type === 'pause-protocol'
+                        ? `Temporarily stop using ${a.targetProtocol ?? 'this protocol'}`
+                        : 'Watch only'}
+                  </strong>
+                  <div>{a.reason}</div>
+                  <div>When: {a.urgency === 'now' ? 'Do this now' : a.urgency === 'today' ? 'Do this today' : 'Monitor only'}</div>
                 </span>
               </label>
             </li>

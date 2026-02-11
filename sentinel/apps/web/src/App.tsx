@@ -344,7 +344,7 @@ export function App() {
         <button type="button" onClick={loadDemoSeed}>Load Demo Seed</button>
         <button type="button" onClick={connectInjectedWallet}>Connect Wallet</button>
         <button type="button" onClick={runScanFlow} disabled={loading}>
-          {loading ? 'Scanning…' : 'Scan + Match + Plan'}
+          {loading ? 'Checking wallet risks…' : 'Check wallet risks & get fixes'}
         </button>
         <button type="button" onClick={startBackgroundMonitor}>Start Monitor</button>
         <button type="button" onClick={stopBackgroundMonitor}>Stop Monitor</button>
@@ -536,7 +536,7 @@ export function App() {
               <span className="hint" data-tip="Assets detected in the selected scan scope."> ⓘ</span>
             </p>
             {(exposure?.approvals?.length ?? 0) === 0 && (exposure?.protocols?.length ?? 0) === 0 ? (
-              <p className="muted">No wallet exposure loaded yet. Click <strong>Scan + Match + Plan</strong> first.</p>
+              <p className="muted">No wallet exposure loaded yet. Click <strong>Check wallet risks &amp; get fixes</strong> first.</p>
             ) : null}
           </section>
         </aside>

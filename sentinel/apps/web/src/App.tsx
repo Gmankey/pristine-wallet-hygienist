@@ -352,9 +352,6 @@ export function App() {
         </label>
         <button type="button" onClick={loadDemoSeed}>Load Demo Seed</button>
         <button type="button" onClick={connectInjectedWallet}>Connect Wallet</button>
-        <button type="button" onClick={runScanFlow} disabled={loading}>
-          {loading ? 'Checking wallet risks…' : 'Check wallet risks & get fixes'}
-        </button>
         <button type="button" onClick={startBackgroundMonitor} disabled={monitorStarting || loading}>
           {monitorStarting ? 'Starting monitor…' : 'Start Monitor'}
         </button>

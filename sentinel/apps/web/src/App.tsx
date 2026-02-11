@@ -207,14 +207,10 @@ export function App() {
   );
 
   const hasHighRisk = useMemo(() => {
-    const hasDetectedRisk =
-      alerts.some((a) => a.severity === 'high' || a.severity === 'critical') ||
-      monitorAlerts.some((a) => a.severity === 'high' || a.severity === 'critical');
-
-    // In demo mode we still want baseline/matched risk to drive Pristine's state.
-    // demoAlertActive adds a temporary "instant alert" emphasis on top.
-    return hasDetectedRisk || (demoMode && demoAlertActive);
-  }, [alerts, monitorAlerts, demoMode, demoAlertActive]);
+    // Pristine's urgent mode should reflect live monitor incidents, not baseline scan matches.
+    const hasLiveMonitorRisk = monitorAlerts.some((a) => a.severity === 'high' || a.severity === 'critical');
+    return hasLiveMonitorRisk || (demoMode && demoAlertActive);
+  }, [monitorAlerts, demoMode, demoAlertActive]);
 
   const pristineMessage = useMemo(() => {
     if (hasHighRisk) {
@@ -460,6 +456,13 @@ export function App() {
       const scanOk = await runScanFlow();
       if (!scanOk) return;
 
+      // Reset local live-alert tracking when starting a fresh monitor session.
+      seenMonitorAlertIdsRef.current.clear();
+      seenDemoEventIdsRef.current.clear();
+      lastDemoPollAtRef.current = '';
+      setAlertModeActive(false);
+      setDemoAlertActive(false);
+
       const status = await apiPost<MonitorStatus>('/monitor/start', {
         walletAddress,
         chainId: effectiveChainId,
@@ -482,6 +485,11 @@ export function App() {
       await apiPost('/monitor/stop', { walletAddress, chainId: effectiveChainId });
       setMonitorStatus({ running: false });
       setMonitorAlerts([]);
+      seenMonitorAlertIdsRef.current.clear();
+      seenDemoEventIdsRef.current.clear();
+      lastDemoPollAtRef.current = '';
+      setAlertModeActive(false);
+      setDemoAlertActive(false);
     } catch (e: any) {
       setError(e.message || 'Failed to stop monitor');
     }

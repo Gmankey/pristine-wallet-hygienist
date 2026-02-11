@@ -22,6 +22,7 @@ type MonitorState = {
   lastError?: string;
   lastSource?: 'demo-mock' | 'official' | 'mock-fallback';
   lastCriticalCount?: number;
+  initialized: boolean;
   seenAlertKeys: Set<string>;
   alertsLog: Array<{
     id: string;
@@ -123,43 +124,51 @@ async function runCycle(state: MonitorState) {
     const criticalCount = critical.length;
     const scoreDrop = state.lastScore !== undefined ? state.lastScore - score : 0;
 
-    // New critical alert detection
-    for (const c of critical) {
-      const key = `${c.threatId}:${c.matchType}`;
-      if (!state.seenAlertKeys.has(key)) {
-        state.seenAlertKeys.add(key);
+    // First cycle is baseline context only: seed seen keys without emitting alerts.
+    if (!state.initialized) {
+      for (const c of critical) {
+        state.seenAlertKeys.add(`${c.threatId}:${c.matchType}`);
+      }
+      state.initialized = true;
+    } else {
+      // New critical alert detection after baseline is established
+      for (const c of critical) {
+        const key = `${c.threatId}:${c.matchType}`;
+        if (!state.seenAlertKeys.has(key)) {
+          state.seenAlertKeys.add(key);
+          state.alertsLog.unshift({
+            id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            createdAt: new Date().toISOString(),
+            severity: c.severity,
+            title: `${c.protocolName ?? 'Protocol'}: ${c.threatTitle ?? 'Critical security alert'}`,
+            message: c.threatSummary ?? c.rationale,
+            sourceUrl: c.sourceUrl,
+            score,
+          });
+        }
+      }
+
+      if (scoreDrop >= 8) {
         state.alertsLog.unshift({
           id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           createdAt: new Date().toISOString(),
-          severity: c.severity,
-          title: `${c.protocolName ?? 'Protocol'}: ${c.threatTitle ?? 'Critical security alert'}`,
-          message: c.threatSummary ?? c.rationale,
-          sourceUrl: c.sourceUrl,
+          severity: 'high',
+          title: 'Wallet risk score worsened',
+          message: `Score dropped by ${scoreDrop.toFixed(1)} points since last monitor cycle.`,
           score,
         });
       }
-    }
 
-    if (scoreDrop >= 8) {
-      state.alertsLog.unshift({
-        id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        createdAt: new Date().toISOString(),
-        severity: 'high',
-        title: 'Wallet risk score worsened',
-        message: `Score dropped by ${scoreDrop.toFixed(1)} points since last monitor cycle.`,
-        score,
-      });
-    }
-
-    if (state.lastCriticalCount !== undefined && criticalCount > state.lastCriticalCount) {
-      state.alertsLog.unshift({
-        id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        createdAt: new Date().toISOString(),
-        severity: 'high',
-        title: 'Critical alert count increased',
-        message: `Critical matches increased from ${state.lastCriticalCount} to ${criticalCount}.`,
-        score,
-      });
+      if (state.lastCriticalCount !== undefined && criticalCount > state.lastCriticalCount) {
+        state.alertsLog.unshift({
+          id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          createdAt: new Date().toISOString(),
+          severity: 'high',
+          title: 'Critical alert count increased',
+          message: `Critical matches increased from ${state.lastCriticalCount} to ${criticalCount}.`,
+          score,
+        });
+      }
     }
 
     state.lastRunAt = new Date().toISOString();
@@ -192,6 +201,7 @@ export async function startMonitor(config: MonitorConfig) {
       void runCycle(state);
     }, config.intervalSec * 1000),
     running: true,
+    initialized: false,
     seenAlertKeys: new Set<string>(),
     alertsLog: [],
   };

@@ -131,8 +131,7 @@ button:disabled {
 }
 
 .side-card {
-  position: sticky;
-  top: 12px;
+  position: static;
 }
 
 ul {
@@ -243,12 +242,6 @@ li {
 }
 
 .pristine-hero {
-  position: static !important;
-  top: auto !important;
-  right: auto !important;
-  left: auto !important;
-  bottom: auto !important;
-  overflow: visible;
   display: grid;
   grid-template-columns: 1fr 170px;
   gap: 10px;
@@ -257,12 +250,11 @@ li {
 }
 
 .pristine-float-image {
-  position: static !important;
   width: 170px;
   max-width: 100%;
   height: auto;
   justify-self: end;
-  transform: translateX(18px);
+  margin-right: -10px;
   animation: pristine-hover 3s ease-in-out infinite;
 }
 
@@ -273,12 +265,6 @@ li {
   border-radius: 14px;
   padding: 14px;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
-}
-
-.pristine-hero,
-.pristine-float-bubble,
-.pristine-float-image {
-  will-change: auto;
 }
 
 .pristine-float-bubble h3 {

@@ -67,8 +67,8 @@ const demoTweetSchema = z.object({
 });
 
 const demoRiskyTxSchema = z.object({
-  protocolName: z.string().default('LI.FI'),
-  spender: z.string().default('0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE'),
+  protocolName: z.string().default('Stargate'),
+  spender: z.string().default('0xD5FaAa459e5B3A709A3D6f89fF8c4B2fC23A1d91'),
 });
 
 const tweetWebhookSchema = z.object({
@@ -125,8 +125,8 @@ app.post('/demo/trigger-risky-tx', (req, res) => {
     createdAt: new Date().toISOString(),
     kind: 'risky-tx',
     severity: 'critical',
-    title: `🚨 Risky ${parsed.data.protocolName} approval attempt detected`,
-    message: `You’re about to grant broad token access to ${parsed.data.spender.slice(0, 10)}... If this wasn’t intentional, reject the tx and revoke any existing unlimited approvals now.`,
+    title: `🛑 STOP! Suspicious ${parsed.data.protocolName} approval request`,
+    message: `This approval can give ${parsed.data.spender.slice(0, 10)}... permission to move your tokens later without asking again. If you didn’t mean to do this, reject the transaction now and revoke any old unlimited approvals.`,
   };
 
   demoEvents.unshift(ev);

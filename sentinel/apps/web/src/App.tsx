@@ -474,8 +474,8 @@ export function App() {
     setError(null);
     try {
       const result = await apiPost<{ ok: boolean; event?: DemoEvent }>('/demo/trigger-risky-tx', {
-        protocolName: 'LI.FI',
-        spender: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+        protocolName: 'Stargate',
+        spender: '0xD5FaAa459e5B3A709A3D6f89fF8c4B2fC23A1d91',
       });
       if (result.event) {
         seenDemoEventIdsRef.current.add(result.event.id);

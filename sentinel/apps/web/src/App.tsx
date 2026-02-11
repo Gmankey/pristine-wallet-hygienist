@@ -116,6 +116,14 @@ function safetyReason(score: number | null) {
   return 'Critical exposure detected. Immediate cleanup is required.';
 }
 
+function conciseAlertDetail(a: Alert) {
+  const summary = (a.threatSummary ?? '').trim();
+  if (!summary) return a.rationale;
+  const firstSentence = summary.split('. ')[0]?.trim();
+  if (!firstSentence) return a.rationale;
+  return firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
+}
+
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
   const [demoMode, setDemoMode] = useState(true);
@@ -535,7 +543,7 @@ export function App() {
                 </div>
                 <div className="muted">{matchPlain(a.matchType)} · {Math.round(a.confidence * 100)}%</div>
                 {a.threatTitle ? <div><strong>{a.threatTitle}</strong></div> : null}
-                <div>{a.threatSummary ?? a.rationale}</div>
+                <div>{conciseAlertDetail(a)}</div>
                 {a.sourceUrl ? <a href={a.sourceUrl} target="_blank" rel="noreferrer">Source</a> : null}
               </article>
             ))

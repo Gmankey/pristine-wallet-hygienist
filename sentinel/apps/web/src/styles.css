@@ -32,7 +32,8 @@ body {
 
 .pristine-avatar {
   width: 92px;
-  height: 92px;
+  height: auto;
+  object-fit: contain;
 }
 
 h1, h3 {

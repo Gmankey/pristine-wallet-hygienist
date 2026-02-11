@@ -136,6 +136,7 @@ function computeLiveScore(exposure: Exposure | null, alerts: Alert[]): number | 
   if (!exposure) return null;
   const approvals = exposure.approvals ?? [];
   const scoreAlerts = alerts.filter((a) => a.scoreImpact !== false);
+  if (scoreAlerts.length === 0) return null;
 
   let attackPenalty = 0;
   for (const a of approvals) {
@@ -283,7 +284,7 @@ export function App() {
     () => (alerts.length > 0 ? computeLiveScore(exposure, alerts) : null),
     [exposure, alerts],
   );
-  const currentScore = scoreAfterAlerts?.total ?? liveScoreFromAlerts ?? monitorStatus.lastScore ?? scoreBefore?.total ?? null;
+  const currentScore = liveScoreFromAlerts ?? scoreAfterAlerts?.total ?? monitorStatus.lastScore ?? scoreBefore?.total ?? null;
   const projectedScore = currentScore !== null && expectedDelta !== null ? Math.min(100, currentScore + expectedDelta) : null;
   const safety = safetyLevel(currentScore);
   const safetySummary = safetyReason(currentScore);
@@ -554,6 +555,9 @@ export function App() {
           sourceUrl: result.event.sourceUrl,
         });
 
+        // Ensure score comes from live demo alerts, not stale scan-derived score.
+        setScoreAfterAlerts(null);
+
         // Add LI.FI incident details without wiping other active demo alerts.
         const tweetAlert: Alert = {
           id: 'demo-alert-lifi-incident',
@@ -563,7 +567,7 @@ export function App() {
           sourceUrl: result.event.sourceUrl,
           severity: 'critical',
           matchType: 'direct',
-          confidence: 0.96,
+          confidence: 1,
           rationale: 'Protocol incident report matches monitored wallet exposure.',
         };
         setAlerts((prev) => [tweetAlert, ...prev.filter((a) => a.id !== tweetAlert.id)]);
@@ -639,6 +643,9 @@ export function App() {
           message: result.event.message,
           sourceUrl: result.event.sourceUrl,
         });
+
+        // Ensure score comes from live demo alerts, not stale scan-derived score.
+        setScoreAfterAlerts(null);
 
         // Keep demo 2 consistent: Stargate-specific incident details/fixes.
         const riskyAlert: Alert = {

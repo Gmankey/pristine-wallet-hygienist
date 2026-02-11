@@ -492,8 +492,39 @@ export function App() {
           message: result.event.message,
           sourceUrl: result.event.sourceUrl,
         });
+
+        // Keep demo 2 consistent: Stargate-specific incident details/fixes.
+        setAlerts([
+          {
+            id: `demo-alert-${result.event.id}`,
+            protocolName: 'Stargate',
+            threatTitle: 'Suspicious approval request',
+            threatSummary: 'This approval could let the spender move your tokens later without asking again.',
+            sourceUrl: result.event.sourceUrl,
+            severity: 'critical',
+            matchType: 'direct',
+            confidence: 0.97,
+            rationale: 'Pending transaction requests broad token allowance to an untrusted spender.',
+          },
+        ]);
+        const demoActions: FixAction[] = [
+          {
+            id: `demo-revoke-${result.event.id}`,
+            type: 'revoke-approval',
+            targetProtocol: 'Stargate',
+            reason: 'Remove token access from the suspicious spender immediately.',
+            urgency: 'now',
+            revoke: {
+              tokenAddress: '0xtokenaaaa',
+              spender: '0xD5FaAa459e5B3A709A3D6f89fF8c4B2fC23A1d91',
+            },
+          },
+        ];
+        setActions(demoActions);
+        setSelectedActionIds(Object.fromEntries(demoActions.map((a) => [a.id, true])));
+        setExpectedDelta(10);
+
         triggerPristineAlert('⚠️ Pristine instant alert', result.event.title);
-        await runScanFlow();
       }
     } catch (e: any) {
       setError(e.message || 'Failed to trigger risky transaction demo');
@@ -626,7 +657,9 @@ export function App() {
                 {' '}
                 {topAlert?.sourceUrl ? (
                   <a href={topAlert.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
-                ) : null}
+                ) : (
+                  <span className="muted-inline">Source: wallet transaction simulation</span>
+                )}
               </p>
               <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>
                 {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}

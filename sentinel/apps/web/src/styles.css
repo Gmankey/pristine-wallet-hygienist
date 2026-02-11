@@ -355,6 +355,11 @@ li {
   font-size: 13px;
 }
 
+.muted-inline {
+  opacity: 0.78;
+  font-size: 12px;
+}
+
 .pristine-hero {
   position: fixed;
   top: 78px;

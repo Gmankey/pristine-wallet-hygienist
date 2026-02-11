@@ -158,7 +158,7 @@ export function App() {
 
   const pristineMessage = useMemo(() => {
     if (hasHighRisk) {
-      return 'Heads up — I found an urgent wallet hygiene issue. A high-risk permission or contract is exposed right now. Let’s disinfect this immediately by revoking risky approvals and avoiding the affected protocol until it’s safe.';
+      return 'Heads up — I found an urgent wallet hygiene issue. A high-risk permission or contract is exposed right now. Let’s disinfect this immediately.';
     }
 
     return 'Hi! I’m Pristine — your personal wallet hygienist. Drop your wallet address and I’ll sniff out unsafe permissions, questionable contracts, and anything that needs disinfecting. If anything looks dirty, we’ll scrub it clean together.';
@@ -362,26 +362,33 @@ export function App() {
 
       {error && <section className="card error">{error}</section>}
 
-      <section className={`card priority ${topAlert?.severity === 'critical' ? 'priority-critical' : topAlert ? 'priority-watch' : 'priority-safe'}`}>
-        <h3>{topAlert?.severity === 'critical' ? '⚠️ I found something urgent' : topAlert ? 'I found something to review' : '✅ I\'m not seeing urgent risk right now'}</h3>
-        <p>
-          {topAlert ? topAlert.title : 'No critical alerts right now. I\'ll keep watching.'}
-          {' '}
-          {topAlert?.sourceUrl ? (
-            <a href={topAlert.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
-          ) : null}
-        </p>
-        <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>
-          {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
-        </button>
-      </section>
-
-      <aside className="pristine-float" aria-live="polite">
-        <img src={pristineImage} alt="Pristine assistant" className="pristine-float-image" />
-        <div className="pristine-float-bubble">
-          <p>{pristineMessage}</p>
+      <section className={`card priority priority-with-pristine ${topAlert?.severity === 'critical' ? 'priority-critical' : topAlert ? 'priority-watch' : 'priority-safe'}`} aria-live="polite">
+        <div className="priority-content">
+          {hasHighRisk ? (
+            <>
+              <h3>⚠️ I found something urgent</h3>
+              <p>
+                {topAlert ? topAlert.title : pristineMessage}
+                {' '}
+                {topAlert?.sourceUrl ? (
+                  <a href={topAlert.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
+                ) : null}
+              </p>
+              <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>
+                {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
+              </button>
+            </>
+          ) : (
+            <>
+              <h3>Hi, I’m Pristine 👋</h3>
+              <p>{pristineMessage}</p>
+            </>
+          )}
         </div>
-      </aside>
+        <div className="priority-pristine-image-wrap" aria-hidden="true">
+          <img src={pristineImage} alt="" className="priority-pristine-image" />
+        </div>
+      </section>
 
       <section className="card">
         <h3>Safety score (higher is better)</h3>

@@ -96,6 +96,26 @@ function severityClass(sev: string) {
   return 'alert-card low';
 }
 
+function safetyLevel(score: number | null) {
+  if (score === null) return { label: 'UNKNOWN', className: 'safety-unknown' };
+  if (score >= 90) return { label: 'VERY SAFE', className: 'safety-very-safe' };
+  if (score >= 75) return { label: 'SAFE', className: 'safety-safe' };
+  if (score >= 60) return { label: 'CAUTION', className: 'safety-caution' };
+  if (score >= 40) return { label: 'RISKY', className: 'safety-risky' };
+  if (score >= 20) return { label: 'UNSAFE', className: 'safety-unsafe' };
+  return { label: 'VERY UNSAFE', className: 'safety-very-unsafe' };
+}
+
+function safetyReason(score: number | null) {
+  if (score === null) return 'Run monitor to calculate wallet safety.';
+  if (score >= 90) return 'No urgent threats detected. Current approvals look controlled.';
+  if (score >= 75) return 'Wallet looks healthy. Only minor hygiene improvements may be needed.';
+  if (score >= 60) return 'Some permissions are broader than needed. Tightening approvals is recommended.';
+  if (score >= 40) return 'High-risk approvals or protocol exposure detected. Action recommended now.';
+  if (score >= 20) return 'Wallet is unsafe right now. Revoke risky approvals immediately.';
+  return 'Critical exposure detected. Immediate cleanup is required.';
+}
+
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
   const [demoMode, setDemoMode] = useState(true);
@@ -137,6 +157,8 @@ export function App() {
   const effectiveChainId = 0;
   const currentScore = scoreAfterAlerts?.total ?? monitorStatus.lastScore ?? scoreBefore?.total ?? null;
   const projectedScore = currentScore !== null && expectedDelta !== null ? Math.min(100, currentScore + expectedDelta) : null;
+  const safety = safetyLevel(currentScore);
+  const safetySummary = safetyReason(currentScore);
   const topAlert = useMemo<{ severity: string; title: string; sourceUrl?: string } | undefined>(() => {
     const fromMatched = alerts
       .map((a) => ({ severity: a.severity, title: `${a.protocolName ?? 'Protocol'}: ${a.threatTitle ?? 'Security risk found'}`, sourceUrl: a.sourceUrl }))
@@ -451,7 +473,10 @@ export function App() {
       {error && <section className="card error">{error}</section>}
 
       <section className="card">
-        <h3>Safety score (higher is better)</h3>
+        <h3>
+          Safety score{' '}
+          <span className={`safety-pill ${safety.className}`}>[{safety.label}]</span>
+        </h3>
         <div className="score-bar" aria-label="Safety score bar">
           <div className="score-marker current" style={{ left: `${Math.max(0, Math.min(100, currentScore ?? 0))}%` }}>
             <span>Now {currentScore !== null ? currentScore.toFixed(1) : '-'}</span>
@@ -462,10 +487,7 @@ export function App() {
             </div>
           ) : null}
         </div>
-        <p className="score-legend">Red = unsafe, Green = safer</p>
-        {currentScore !== null && projectedScore !== null && projectedScore > currentScore ? (
-          <p className="success-note">Yay! If you apply these fixes, your score can improve from {currentScore.toFixed(1)} to {projectedScore.toFixed(1)}.</p>
-        ) : null}
+        <p className="safety-summary">{safetySummary}</p>
       </section>
 
       <section className="layout-main">

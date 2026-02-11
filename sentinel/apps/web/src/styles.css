@@ -237,9 +237,57 @@ li {
   background: #7cc4ff;
 }
 
-.score-legend {
+.safety-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
   font-size: 12px;
-  opacity: 0.9;
+  font-weight: 700;
+  border: 1px solid transparent;
+  vertical-align: middle;
+}
+
+.safety-very-safe {
+  color: #b9ffd2;
+  background: #123723;
+  border-color: #2f9e44;
+}
+
+.safety-safe {
+  color: #d8ffe6;
+  background: #164a2d;
+  border-color: #49ba62;
+}
+
+.safety-caution {
+  color: #fff4c3;
+  background: #4a3d15;
+  border-color: #d8b13f;
+}
+
+.safety-risky {
+  color: #ffd8bf;
+  background: #4a2e18;
+  border-color: #d8892e;
+}
+
+.safety-unsafe,
+.safety-very-unsafe {
+  color: #ffd0d0;
+  background: #4a1b1b;
+  border-color: #cf3d3d;
+}
+
+.safety-unknown {
+  color: #d9def1;
+  background: #27324e;
+  border-color: #6a7ba8;
+}
+
+.safety-summary {
+  font-size: 14px;
+  opacity: 0.95;
 }
 
 .hint {

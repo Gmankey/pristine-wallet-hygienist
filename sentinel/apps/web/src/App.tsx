@@ -333,6 +333,32 @@ export function App() {
         </div>
       </header>
 
+      <section className="pristine-hero" aria-live="polite">
+        <div className={`pristine-float-bubble ${hasHighRisk ? 'pristine-float-bubble-alert' : 'pristine-float-bubble-greeting'}`}>
+          {hasHighRisk ? (
+            <>
+              <h3>⚠️ I found something urgent</h3>
+              <p>
+                {topAlert ? topAlert.title : pristineMessage}
+                {' '}
+                {topAlert?.sourceUrl ? (
+                  <a href={topAlert.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
+                ) : null}
+              </p>
+              <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>
+                {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
+              </button>
+            </>
+          ) : (
+            <>
+              <h3>Hi, I’m Pristine 👋</h3>
+              <p>{pristineMessage}</p>
+            </>
+          )}
+        </div>
+        <img src={pristineImage} alt="Pristine assistant" className="pristine-float-image" />
+      </section>
+
       <section className="card controls">
         <label>
           Wallet Address
@@ -361,32 +387,6 @@ export function App() {
       </section>
 
       {error && <section className="card error">{error}</section>}
-
-      <section className="pristine-hero" aria-live="polite">
-        <div className={`pristine-float-bubble ${hasHighRisk ? 'pristine-float-bubble-alert' : 'pristine-float-bubble-greeting'}`}>
-          {hasHighRisk ? (
-            <>
-              <h3>⚠️ I found something urgent</h3>
-              <p>
-                {topAlert ? topAlert.title : pristineMessage}
-                {' '}
-                {topAlert?.sourceUrl ? (
-                  <a href={topAlert.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
-                ) : null}
-              </p>
-              <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>
-                {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
-              </button>
-            </>
-          ) : (
-            <>
-              <h3>Hi, I’m Pristine 👋</h3>
-              <p>{pristineMessage}</p>
-            </>
-          )}
-        </div>
-        <img src={pristineImage} alt="Pristine assistant" className="pristine-float-image" />
-      </section>
 
       <section className="card">
         <h3>Safety score (higher is better)</h3>

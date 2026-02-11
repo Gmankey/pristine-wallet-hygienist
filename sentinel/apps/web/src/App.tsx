@@ -157,6 +157,7 @@ export function App() {
   const [expectedDelta, setExpectedDelta] = useState<number | null>(null);
   const [voiceAlertsEnabled, setVoiceAlertsEnabled] = useState(false);
   const [alertModeActive, setAlertModeActive] = useState(false);
+  const [demoAlertActive, setDemoAlertActive] = useState(false);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
 
   const seenMonitorAlertIdsRef = useRef(new Set<string>());
@@ -205,12 +206,13 @@ export function App() {
     [showAllAlerts, sortedAlerts],
   );
 
-  const hasHighRisk = useMemo(
-    () =>
+  const hasHighRisk = useMemo(() => {
+    if (demoMode) return demoAlertActive;
+    return (
       alerts.some((a) => a.severity === 'high' || a.severity === 'critical') ||
-      monitorAlerts.some((a) => a.severity === 'high' || a.severity === 'critical'),
-    [alerts, monitorAlerts],
-  );
+      monitorAlerts.some((a) => a.severity === 'high' || a.severity === 'critical')
+    );
+  }, [alerts, monitorAlerts, demoMode, demoAlertActive]);
 
   const pristineMessage = useMemo(() => {
     if (hasHighRisk) {
@@ -228,8 +230,12 @@ export function App() {
 
   function triggerPristineAlert(title: string, body: string) {
     setAlertModeActive(true);
+    setDemoAlertActive(true);
     if (alertTimerRef.current) window.clearTimeout(alertTimerRef.current);
-    alertTimerRef.current = window.setTimeout(() => setAlertModeActive(false), 20000);
+    alertTimerRef.current = window.setTimeout(() => {
+      setAlertModeActive(false);
+      setDemoAlertActive(false);
+    }, 20000);
 
     if (voiceAlertsEnabled) {
       const audio = alertAudioRef.current ?? new Audio('/hey_listen.mp3');

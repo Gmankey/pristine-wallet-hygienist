@@ -12,7 +12,7 @@ import { getMonitorAlerts, getMonitorStatus, startMonitor, stopMonitor } from '.
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 
 const scanSchema = z.object({
   walletAddress: z.string().min(10),

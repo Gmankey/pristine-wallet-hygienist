@@ -63,6 +63,9 @@ export interface Alert {
   id: string;
   threatId: string;
   protocolName?: string;
+  threatTitle?: string;
+  threatSummary?: string;
+  sourceUrl?: string;
   matchType: MatchType;
   confidence: number; // 0..1
   severity: Severity;

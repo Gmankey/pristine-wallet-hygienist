@@ -22,13 +22,14 @@ Server: `http://localhost:8787`
 - `POST /scan`
   - body: `{ "walletAddress": "0x...", "chainId": 10143 }`
 - `POST /intel/poll`
-  - body: `{ "protocols": ["ProtoA Dex"] }`
+  - body: `{ "protocols": ["shMonad"], "demoMode": true }`
 - `POST /match`
   - body: `{ "exposure": { ... }, "threats": [ ... ] }`
 - `POST /plan`
   - body: `{ "alerts": [ ... ] }`
-- `POST /execute/revokes`
+- `POST /execute/actions`
   - body: `{ "walletAddress": "0x...", "actions": [ ... ] }`
+  - returns `{ txs, localPolicies }`
 
 ## Notes
 

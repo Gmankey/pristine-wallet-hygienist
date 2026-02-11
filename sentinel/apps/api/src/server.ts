@@ -158,14 +158,15 @@ app.post('/plan', (req, res) => {
   return res.json(plan);
 });
 
-app.post('/execute/revokes', (req, res) => {
+app.post('/execute/actions', (req, res) => {
   const actionSchema = z.object({
     walletAddress: z.string().min(10),
     actions: z.array(
       z.object({
         id: z.string(),
-        type: z.literal('revoke-approval'),
-        revoke: z.object({ tokenAddress: z.string(), spender: z.string() }),
+        type: z.enum(['revoke-approval', 'pause-protocol', 'watch-only']),
+        targetProtocol: z.string().optional(),
+        revoke: z.object({ tokenAddress: z.string(), spender: z.string() }).optional(),
       }),
     ),
   });
@@ -173,15 +174,26 @@ app.post('/execute/revokes', (req, res) => {
   const parsed = actionSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  const txs = parsed.data.actions.map((a, i) => ({
-    actionId: a.id,
-    to: a.revoke.tokenAddress,
-    data: `approve(${a.revoke.spender},0)`,
-    nonceHint: i,
-    status: 'needs-signature',
-  }));
+  const txs = parsed.data.actions
+    .filter((a) => a.type === 'revoke-approval' && a.revoke)
+    .map((a, i) => ({
+      actionId: a.id,
+      to: a.revoke!.tokenAddress,
+      data: `approve(${a.revoke!.spender},0)`,
+      nonceHint: i,
+      status: 'needs-signature',
+    }));
 
-  return res.json({ txs });
+  const localPolicies = parsed.data.actions
+    .filter((a) => a.type === 'pause-protocol')
+    .map((a) => ({
+      actionId: a.id,
+      protocol: a.targetProtocol ?? 'unknown',
+      policy: 'block-new-transactions-in-sentinel-ui',
+      status: 'enabled-locally',
+    }));
+
+  return res.json({ txs, localPolicies });
 });
 
 const port = Number(process.env.PORT ?? 8787);

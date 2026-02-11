@@ -8,7 +8,17 @@ type Exposure = {
 };
 
 type ThreatEvent = { id: string; severity: string; title: string; summary?: string; sourceUrl: string };
-type Alert = { id: string; protocolName?: string; severity: string; matchType: string; confidence: number; rationale: string };
+type Alert = {
+  id: string;
+  protocolName?: string;
+  threatTitle?: string;
+  threatSummary?: string;
+  sourceUrl?: string;
+  severity: string;
+  matchType: string;
+  confidence: number;
+  rationale: string;
+};
 type FixAction = {
   id: string;
   type: 'revoke-approval' | 'pause-protocol' | 'watch-only';
@@ -20,6 +30,7 @@ type FixAction = {
 
 type ExecuteResponse = {
   txs: Array<{ actionId: string; to: string; data: string; status: string }>;
+  localPolicies?: Array<{ actionId: string; protocol: string; policy: string; status: string }>;
 };
 
 type DemoSeed = {
@@ -83,6 +94,7 @@ export function App() {
   const [actions, setActions] = useState<FixAction[]>([]);
   const [selectedActionIds, setSelectedActionIds] = useState<Record<string, boolean>>({});
   const [executionTxs, setExecutionTxs] = useState<ExecuteResponse['txs']>([]);
+  const [appliedPolicies, setAppliedPolicies] = useState<ExecuteResponse['localPolicies']>([]);
   const [recommendedSteps, setRecommendedSteps] = useState<string[]>([]);
   const [monitorStatus, setMonitorStatus] = useState<MonitorStatus>({ running: false });
   const [monitorAlerts, setMonitorAlerts] = useState<MonitorAlert[]>([]);
@@ -163,20 +175,20 @@ export function App() {
   }
 
   async function executeSelected() {
-    const revokeActions = selectedActions.filter((a) => a.type === 'revoke-approval');
-    if (revokeActions.length === 0) {
-      setError('Select at least one revoke action to execute.');
+    if (selectedActions.length === 0) {
+      setError('Select at least one action first.');
       return;
     }
 
     setExecuting(true);
     setError(null);
     try {
-      const result = await apiPost<ExecuteResponse>('/execute/revokes', {
+      const result = await apiPost<ExecuteResponse>('/execute/actions', {
         walletAddress,
-        actions: revokeActions,
+        actions: selectedActions,
       });
-      setExecutionTxs(result.txs);
+      setExecutionTxs(result.txs ?? []);
+      setAppliedPolicies(result.localPolicies ?? []);
     } catch (e: any) {
       setError(e.message || String(e));
     } finally {
@@ -323,7 +335,14 @@ export function App() {
           {alerts.map((a) => (
             <li key={a.id}>
               <strong>{severityPlain(a.severity)}</strong> for <strong>{a.protocolName ?? 'Protocol'}</strong> · {matchPlain(a.matchType)} ({Math.round(a.confidence * 100)}% confidence)
+              {a.threatTitle ? <div><strong>Why this matters:</strong> {a.threatTitle}</div> : null}
+              {a.threatSummary ? <div>{a.threatSummary}</div> : null}
               <div>{a.rationale}</div>
+              {a.sourceUrl ? (
+                <div>
+                  <a href={a.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -331,7 +350,7 @@ export function App() {
 
       <section className="card">
         <h3>Fix Plan</h3>
-        <p><strong>Important:</strong> "Temporarily stop using" means do not make new transactions with that protocol for now. It does <em>not</em> revoke approvals unless you select a revoke action.</p>
+        <p><strong>Important:</strong> "Temporarily stop using" means do not make new transactions with that protocol for now. It does <em>not</em> revoke approvals unless you select a revoke action, and it does <em>not</em> block your wallet in other apps.</p>
         <ul>
           {actions.map((a) => (
             <li key={a.id}>
@@ -364,7 +383,7 @@ export function App() {
       <section className="card">
         <h3>Execution Preview</h3>
         {executionTxs.length === 0 ? (
-          <p>No tx payloads yet.</p>
+          <p>No revoke transactions generated yet.</p>
         ) : (
           <ul>
             {executionTxs.map((tx) => (
@@ -374,6 +393,19 @@ export function App() {
             ))}
           </ul>
         )}
+
+        {appliedPolicies && appliedPolicies.length > 0 ? (
+          <>
+            <h4>Local protections enabled</h4>
+            <ul>
+              {appliedPolicies.map((p) => (
+                <li key={p.actionId}>
+                  {p.protocol}: block new transactions in Sentinel UI ({p.status})
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </section>
 
       <section className="card">

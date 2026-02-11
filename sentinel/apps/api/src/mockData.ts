@@ -61,18 +61,5 @@ export function buildMockThreats(): ThreatEvent[] {
         'LI.FI previously reported an exploit where wallets with unlimited approvals were at risk. If your wallet approved affected LI.FI spenders, revoke those approvals now.',
       severity: 'critical',
     },
-    {
-      id: 'threat-shmonad-advisory',
-      occurredAt: new Date(Date.now() - 3600_000 * 8).toISOString(),
-      sourceUrl: 'https://docs.shmonad.xyz/',
-      sourceType: 'official-social',
-      protocolName: 'shMonad',
-      relatedContracts: ['0x1B68626dCa36c7fE922fD2d55E4f631d962dE19c'],
-      relatedTokens: ['shMON'],
-      title: 'shMonad watch notice (no confirmed hack)',
-      summary:
-        'No confirmed shMonad exploit in this demo alert. This is a caution signal to review approvals and wait for official updates if risk rises.',
-      severity: 'medium',
-    },
   ];
 }

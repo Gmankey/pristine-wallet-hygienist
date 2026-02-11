@@ -243,7 +243,11 @@ li {
 }
 
 .pristine-hero {
-  position: static;
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  bottom: auto !important;
   overflow: visible;
   display: grid;
   grid-template-columns: 1fr 170px;
@@ -253,6 +257,7 @@ li {
 }
 
 .pristine-float-image {
+  position: static !important;
   width: 170px;
   max-width: 100%;
   height: auto;
@@ -268,6 +273,12 @@ li {
   border-radius: 14px;
   padding: 14px;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.pristine-hero,
+.pristine-float-bubble,
+.pristine-float-image {
+  will-change: auto;
 }
 
 .pristine-float-bubble h3 {

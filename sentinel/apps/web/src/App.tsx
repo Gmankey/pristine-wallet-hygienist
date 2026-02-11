@@ -134,6 +134,35 @@ function conciseAlertDetail(a: Alert) {
   return firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
 }
 
+function shortAddress(addr?: string) {
+  if (!addr) return '';
+  if (addr.length <= 12) return addr;
+  return `${addr.slice(0, 8)}...${addr.slice(-6)}`;
+}
+
+function actionTitle(a: FixAction) {
+  if (a.type === 'revoke-approval') return 'Remove risky token access';
+  if (a.type === 'pause-protocol') return `Pause ${a.targetProtocol ?? 'this app'} for now`;
+  return 'Keep watching';
+}
+
+function actionDescription(a: FixAction) {
+  if (a.type === 'revoke-approval' && a.revoke) {
+    const protocol = a.targetProtocol ? ` for ${a.targetProtocol}` : '';
+    return `This removes token access${protocol} from ${shortAddress(a.revoke.spender)}.`;
+  }
+  if (a.type === 'pause-protocol') {
+    return `Avoid new transactions on ${a.targetProtocol ?? 'this protocol'} until things are safe again.`;
+  }
+  return 'No wallet change needed right now — just keep an eye on this.';
+}
+
+function actionWhen(a: FixAction) {
+  if (a.urgency === 'now') return 'Do this now';
+  if (a.urgency === 'today') return 'Do this today';
+  return 'Monitor for updates';
+}
+
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
   const [demoMode, setDemoMode] = useState(true);
@@ -711,8 +740,7 @@ export function App() {
       </section>
 
       <section className="card">
-        <h3>My recommended fixes</h3>
-        <p><strong>Important:</strong> Only <em>Revoke approval</em> actions change wallet permissions on-chain. <em>Watch only</em> is just a reminder and does not change your wallet.</p>
+        <h3>What you can do now</h3>
         <ul>
           {actions.map((a) => (
             <li key={a.id}>
@@ -723,15 +751,9 @@ export function App() {
                   onChange={(e) => setSelectedActionIds((prev) => ({ ...prev, [a.id]: e.target.checked }))}
                 />
                 <span>
-                  <strong>
-                    {a.type === 'revoke-approval'
-                      ? `Revoke token approval${a.targetProtocol ? ` (${a.targetProtocol})` : ''}`
-                      : a.type === 'pause-protocol'
-                        ? `Temporarily stop using ${a.targetProtocol ?? 'this protocol'}`
-                        : 'Watch only'}
-                  </strong>
-                  <div>{a.reason}</div>
-                  <div>When: {a.urgency === 'now' ? 'Do this now' : a.urgency === 'today' ? 'Do this today' : 'Monitor only'}</div>
+                  <strong>{actionTitle(a)}</strong>
+                  <div>{actionDescription(a)}</div>
+                  <div>When: {actionWhen(a)}</div>
                 </span>
               </label>
             </li>

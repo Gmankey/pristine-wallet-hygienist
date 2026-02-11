@@ -159,6 +159,7 @@ export function App() {
   const [alertModeActive, setAlertModeActive] = useState(false);
   const [demoAlertActive, setDemoAlertActive] = useState(false);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
+  const [activeIncident, setActiveIncident] = useState<{ title: string; message: string; sourceUrl?: string } | null>(null);
 
   const seenMonitorAlertIdsRef = useRef(new Set<string>());
   const seenDemoEventIdsRef = useRef(new Set<string>());
@@ -186,16 +187,20 @@ export function App() {
   const safety = safetyLevel(currentScore);
   const safetySummary = safetyReason(currentScore);
   const topAlert = useMemo<{ severity: string; title: string; sourceUrl?: string } | undefined>(() => {
+    if (activeIncident) {
+      return { severity: 'critical', title: activeIncident.title, sourceUrl: activeIncident.sourceUrl };
+    }
+
     const fromMatched = alerts
       .map((a) => ({ severity: a.severity, title: `${a.protocolName ?? 'Protocol'}: ${a.threatTitle ?? 'Security risk found'}`, sourceUrl: a.sourceUrl }))
       .sort((a, b) => severityRank(b.severity) - severityRank(a.severity))[0];
     if (fromMatched) return fromMatched;
 
     const fromMonitor = monitorAlerts
-      .map((a) => ({ severity: a.severity, title: a.title, sourceUrl: undefined }))
+      .map((a) => ({ severity: a.severity, title: a.title, sourceUrl: a.sourceUrl }))
       .sort((a, b) => severityRank(b.severity) - severityRank(a.severity))[0];
     return fromMonitor;
-  }, [alerts, monitorAlerts]);
+  }, [activeIncident, alerts, monitorAlerts]);
 
   const sortedAlerts = useMemo(
     () =>
@@ -396,6 +401,7 @@ export function App() {
           message: ev.message,
           sourceUrl: ev.sourceUrl,
         }, ...prev]);
+        setActiveIncident({ title: ev.title, message: ev.message, sourceUrl: ev.sourceUrl });
         triggerPristineAlert('⚠️ Pristine instant alert', ev.title);
       }
 
@@ -422,7 +428,13 @@ export function App() {
           message: result.event!.message,
           sourceUrl: result.event!.sourceUrl,
         }, ...prev]);
+        setActiveIncident({
+          title: result.event.title,
+          message: result.event.message,
+          sourceUrl: result.event.sourceUrl,
+        });
         triggerPristineAlert('⚠️ Pristine instant alert', result.event.title);
+        await runScanFlow();
       }
     } catch (e: any) {
       setError(e.message || 'Failed to trigger tweet incident demo');
@@ -446,7 +458,13 @@ export function App() {
           message: result.event!.message,
           sourceUrl: result.event!.sourceUrl,
         }, ...prev]);
+        setActiveIncident({
+          title: result.event.title,
+          message: result.event.message,
+          sourceUrl: result.event.sourceUrl,
+        });
         triggerPristineAlert('⚠️ Pristine instant alert', result.event.title);
+        await runScanFlow();
       }
     } catch (e: any) {
       setError(e.message || 'Failed to trigger risky transaction demo');
@@ -470,6 +488,7 @@ export function App() {
       setSelectedActionIds({});
       setAlerts([]);
       setIntelSource(null);
+      setActiveIncident(null);
 
       // Reset local live-alert tracking when starting a fresh monitor session.
       seenMonitorAlertIdsRef.current.clear();
@@ -502,6 +521,7 @@ export function App() {
       await apiPost('/monitor/stop', { walletAddress, chainId: effectiveChainId });
       setMonitorStatus({ running: false });
       setMonitorAlerts([]);
+      setActiveIncident(null);
       seenMonitorAlertIdsRef.current.clear();
       seenDemoEventIdsRef.current.clear();
       lastDemoPollAtRef.current = '';
@@ -573,7 +593,7 @@ export function App() {
             <>
               <h3>⚠️ I found something urgent</h3>
               <p>
-                {topAlert ? topAlert.title : pristineMessage}
+                {activeIncident?.message ?? (topAlert ? topAlert.title : pristineMessage)}
                 {' '}
                 {topAlert?.sourceUrl ? (
                   <a href={topAlert.sourceUrl} target="_blank" rel="noreferrer">Read source</a>

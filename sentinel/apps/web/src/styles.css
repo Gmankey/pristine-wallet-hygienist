@@ -93,3 +93,61 @@ li {
   border-color: #8f2a2a;
   color: #ffb2b2;
 }
+
+.priority {
+  border-width: 2px;
+}
+
+.priority-critical {
+  border-color: #cf3d3d;
+  background: #2b1620;
+}
+
+.priority-watch {
+  border-color: #b38a2e;
+  background: #2a2415;
+}
+
+.priority-safe {
+  border-color: #2f9e44;
+  background: #14271b;
+}
+
+.score-bar {
+  position: relative;
+  height: 18px;
+  border-radius: 999px;
+  margin: 18px 0 10px;
+  background: linear-gradient(90deg, #cf3d3d 0%, #d8b13f 45%, #2f9e44 100%);
+}
+
+.score-marker {
+  position: absolute;
+  top: -8px;
+  width: 2px;
+  height: 34px;
+  background: #fff;
+}
+
+.score-marker span {
+  position: absolute;
+  top: -22px;
+  left: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.score-marker.projected {
+  background: #7cc4ff;
+}
+
+.score-legend {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.hint {
+  cursor: help;
+  opacity: 0.85;
+  font-size: 12px;
+}

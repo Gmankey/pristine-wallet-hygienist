@@ -79,6 +79,20 @@ function matchPlain(matchType: string) {
   return 'Possible match';
 }
 
+function formatLocal(ts?: string) {
+  if (!ts) return '-';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '-';
+  return d.toLocaleString();
+}
+
+function severityRank(sev: string) {
+  if (sev === 'critical') return 4;
+  if (sev === 'high') return 3;
+  if (sev === 'medium') return 2;
+  return 1;
+}
+
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
   const [chainId, setChainId] = useState(10143);
@@ -107,6 +121,20 @@ export function App() {
     () => actions.filter((a) => selectedActionIds[a.id]),
     [actions, selectedActionIds],
   );
+
+  const currentScore = scoreAfterAlerts?.total ?? monitorStatus.lastScore ?? scoreBefore?.total ?? null;
+  const projectedScore = currentScore !== null && expectedDelta !== null ? Math.min(100, currentScore + expectedDelta) : null;
+  const topAlert = useMemo<{ severity: string; title: string; sourceUrl?: string } | undefined>(() => {
+    const fromMatched = alerts
+      .map((a) => ({ severity: a.severity, title: `${a.protocolName ?? 'Protocol'}: ${a.threatTitle ?? 'Security risk found'}`, sourceUrl: a.sourceUrl }))
+      .sort((a, b) => severityRank(b.severity) - severityRank(a.severity))[0];
+    if (fromMatched) return fromMatched;
+
+    const fromMonitor = monitorAlerts
+      .map((a) => ({ severity: a.severity, title: a.title, sourceUrl: undefined }))
+      .sort((a, b) => severityRank(b.severity) - severityRank(a.severity))[0];
+    return fromMonitor;
+  }, [alerts, monitorAlerts]);
 
   async function connectInjectedWallet() {
     setError(null);
@@ -255,7 +283,7 @@ export function App() {
           <input value={walletAddress} onChange={(e) => setWalletAddress(e.target.value)} />
         </label>
         <label>
-          Chain ID
+          Chain ID <span className="hint" title="Sentinel monitors one chain context at a time right now (for example 10143 = Monad). Multi-chain batch mode can be added next.">ⓘ</span>
           <input type="number" value={chainId} onChange={(e) => setChainId(Number(e.target.value))} />
         </label>
         <label className="toggle">
@@ -273,6 +301,60 @@ export function App() {
 
       {error && <section className="card error">{error}</section>}
 
+      <section className={`card priority ${topAlert?.severity === 'critical' ? 'priority-critical' : topAlert ? 'priority-watch' : 'priority-safe'}`}>
+        <h3>{topAlert?.severity === 'critical' ? '⚠️ Action needed now' : topAlert ? 'Heads up' : '✅ No urgent risk detected'}</h3>
+        <p>
+          {topAlert ? topAlert.title : 'No critical alerts right now. Monitoring is active.'}
+          {' '}
+          {topAlert?.sourceUrl ? (
+            <a href={topAlert.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
+          ) : null}
+        </p>
+      </section>
+
+      <section className="grid">
+        <div className="card">
+          <h3>At a glance</h3>
+          <p>Monitor: <strong>{monitorStatus.running ? 'Running' : 'Stopped'}</strong></p>
+          <p>Last checked: <strong>{formatLocal(monitorStatus.lastRunAt)}</strong></p>
+          <p>Critical alerts: <strong>{criticalAlerts}</strong></p>
+          <p>Source mode: <strong>{intelSource ?? monitorStatus.lastSource ?? '-'}</strong></p>
+          {monitorStatus.lastError && <p>Last error: <strong>{monitorStatus.lastError}</strong></p>}
+          <button type="button" onClick={refreshMonitor}>Refresh</button>
+        </div>
+
+        <div className="card">
+          <h3>Safety score (higher is better)</h3>
+          <div className="score-bar" aria-label="Safety score bar">
+            <div className="score-marker current" style={{ left: `${Math.max(0, Math.min(100, currentScore ?? 0))}%` }}>
+              <span>Now {currentScore !== null ? currentScore.toFixed(1) : '-'}</span>
+            </div>
+            {projectedScore !== null ? (
+              <div className="score-marker projected" style={{ left: `${Math.max(0, Math.min(100, projectedScore))}%` }}>
+                <span>After fixes {projectedScore.toFixed(1)}</span>
+              </div>
+            ) : null}
+          </div>
+          <p className="score-legend">Red = unsafe, Green = safer</p>
+        </div>
+      </section>
+
+      <section className="card">
+        <h3>Exposure summary</h3>
+        <p>
+          Approvals: <strong>{exposure?.approvals?.length ?? 0}</strong>
+          <span className="hint" title="Token permissions your wallet has granted to other contracts. More active approvals = larger attack surface."> ⓘ</span>
+        </p>
+        <p>
+          Protocols used: <strong>{exposure?.protocols?.length ?? 0}</strong>
+          <span className="hint" title="Projects your wallet is currently exposed to via activity/approvals."> ⓘ</span>
+        </p>
+        <p>
+          Holdings tracked: <strong>{exposure?.holdings?.length ?? 0}</strong>
+          <span className="hint" title="Assets detected in this scan context."> ⓘ</span>
+        </p>
+      </section>
+
       {recommendedSteps.length > 0 && (
         <section className="card">
           <h3>Demo Steps</h3>
@@ -283,35 +365,6 @@ export function App() {
           </ol>
         </section>
       )}
-
-      <section className="card">
-        <h3>Autonomous Monitor</h3>
-        <p>Status: <strong>{monitorStatus.running ? 'Running' : 'Stopped'}</strong></p>
-        <p>Last run: <strong>{monitorStatus.lastRunAt ?? '-'}</strong></p>
-        <p>Last score: <strong>{monitorStatus.lastScore ?? '-'}</strong></p>
-        <p>Critical count: <strong>{monitorStatus.lastCriticalCount ?? '-'}</strong></p>
-        <p>Source: <strong>{monitorStatus.lastSource ?? '-'}</strong></p>
-        {monitorStatus.lastError && <p>Last error: <strong>{monitorStatus.lastError}</strong></p>}
-        <p>Alerts generated: <strong>{monitorStatus.alertCount ?? monitorAlerts.length}</strong></p>
-        <button type="button" onClick={refreshMonitor}>Refresh Monitor State</button>
-      </section>
-
-      <section className="grid">
-        <div className="card">
-          <h3>Score</h3>
-          <p>Before threats: <strong>{scoreBefore?.total ?? '-'} </strong></p>
-          <p>After threat matching: <strong>{scoreAfterAlerts?.total ?? '-'}</strong></p>
-          <p>Expected improvement: <strong>{expectedDelta ?? '-'} pts</strong></p>
-          <p>Critical alerts: <strong>{criticalAlerts}</strong></p>
-        </div>
-
-        <div className="card">
-          <h3>Exposure</h3>
-          <p>Approvals: {exposure?.approvals?.length ?? 0}</p>
-          <p>Protocols: {exposure?.protocols?.length ?? 0}</p>
-          <p>Holdings: {exposure?.holdings?.length ?? 0}</p>
-        </div>
-      </section>
 
       <section className="card">
         <h3>Threat Feed</h3>
@@ -416,7 +469,8 @@ export function App() {
           <ul>
             {monitorAlerts.map((a) => (
               <li key={a.id}>
-                <strong>[{a.severity}] {a.title}</strong> — {a.message} {a.score !== undefined ? `(score: ${a.score})` : ''}
+                <strong>[{severityPlain(a.severity)}] {a.title}</strong> — {a.message} {a.score !== undefined ? `(score: ${a.score.toFixed(1)})` : ''}
+                <div>{formatLocal(a.createdAt)}</div>
               </li>
             ))}
           </ul>

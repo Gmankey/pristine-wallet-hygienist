@@ -54,6 +54,15 @@ type MonitorAlert = {
   score?: number;
 };
 
+type GuardEvent = {
+  id: string;
+  createdAt: string;
+  severity: string;
+  title: string;
+  message: string;
+  sourceUrl?: string;
+};
+
 declare global {
   interface Window {
     ethereum?: {
@@ -148,8 +157,11 @@ export function App() {
   const [voiceAlertsEnabled, setVoiceAlertsEnabled] = useState(false);
   const [alertModeActive, setAlertModeActive] = useState(false);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
+  const [watchUrl, setWatchUrl] = useState('https://multichain.org');
 
   const seenMonitorAlertIdsRef = useRef(new Set<string>());
+  const seenGuardEventIdsRef = useRef(new Set<string>());
+  const lastGuardPollAtRef = useRef<string>('');
   const alertTimerRef = useRef<number | null>(null);
   const alertAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -359,6 +371,37 @@ export function App() {
     }
   }
 
+  async function pollGuardEvents() {
+    try {
+      const q = lastGuardPollAtRef.current ? `?since=${encodeURIComponent(lastGuardPollAtRef.current)}` : '';
+      const res = await apiGet<{ events: GuardEvent[] }>(`/guard/events${q}`);
+      if (!res.events?.length) return;
+
+      for (const ev of res.events) {
+        if (seenGuardEventIdsRef.current.has(ev.id)) continue;
+        seenGuardEventIdsRef.current.add(ev.id);
+        triggerPristineAlert('⚠️ Pristine guard alert', ev.title);
+      }
+
+      lastGuardPollAtRef.current = res.events[0]?.createdAt ?? lastGuardPollAtRef.current;
+    } catch {
+      // ignore guard polling errors
+    }
+  }
+
+  async function checkWatchedUrl() {
+    setError(null);
+    try {
+      const result = await apiPost<{ flagged: boolean; event?: GuardEvent }>('/guard/check', { url: watchUrl, action: 'connect-wallet' });
+      if (result.flagged && result.event) {
+        seenGuardEventIdsRef.current.add(result.event.id);
+        triggerPristineAlert('⚠️ Pristine guard alert', result.event.title);
+      }
+    } catch (e: any) {
+      setError(e.message || 'Failed to check protocol URL');
+    }
+  }
+
   async function startBackgroundMonitor() {
     setMonitorStarting(true);
     setError(null);
@@ -374,6 +417,7 @@ export function App() {
       });
       setMonitorStatus(status);
       await refreshMonitor();
+      await pollGuardEvents();
     } catch (e: any) {
       setError(e.message || 'Failed to start monitor');
     } finally {
@@ -396,7 +440,8 @@ export function App() {
     if (!monitorStatus.running) return;
     const timer = setInterval(() => {
       void refreshMonitor();
-    }, 10000);
+      void pollGuardEvents();
+    }, 3000);
     return () => clearInterval(timer);
   }, [monitorStatus.running, walletAddress, effectiveChainId]);
 
@@ -494,6 +539,11 @@ export function App() {
               ? 'Stop Monitor'
               : 'Start Monitor'}
         </button>
+        <label>
+          Site URL
+          <input value={watchUrl} onChange={(e) => setWatchUrl(e.target.value)} />
+        </label>
+        <button type="button" onClick={checkWatchedUrl}>Check site risk</button>
       </section>
 
       {error && <section className="card error">{error}</section>}

@@ -61,12 +61,67 @@ const monitorStopSchema = z.object({
   chainId: z.number().int().min(0).default(10143),
 });
 
+const guardCheckSchema = z.object({
+  url: z.string().url(),
+  action: z.string().optional(),
+});
+
+type GuardEvent = {
+  id: string;
+  createdAt: string;
+  severity: 'high' | 'critical';
+  title: string;
+  message: string;
+  sourceUrl?: string;
+};
+
+const guardEvents: GuardEvent[] = [];
+const riskyDomains = [
+  {
+    host: 'multichain.org',
+    severity: 'critical' as const,
+    title: 'Known high-risk protocol domain detected',
+    message: 'This domain has historical exploit risk signals. Avoid signing approvals until verified safe.',
+  },
+];
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'sentinel-api', ts: new Date().toISOString() });
 });
 
 app.get('/demo/seed', (_req, res) => {
   res.json(getDemoSeed());
+});
+
+app.post('/guard/check', (req, res) => {
+  const parsed = guardCheckSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const u = new URL(parsed.data.url);
+  const host = u.hostname.toLowerCase();
+  const risky = riskyDomains.find((d) => host === d.host || host.endsWith(`.${d.host}`));
+  if (!risky) return res.json({ flagged: false });
+
+  const ev: GuardEvent = {
+    id: `guard-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: new Date().toISOString(),
+    severity: risky.severity,
+    title: risky.title,
+    message: risky.message,
+    sourceUrl: parsed.data.url,
+  };
+
+  guardEvents.unshift(ev);
+  while (guardEvents.length > 50) guardEvents.pop();
+
+  return res.json({ flagged: true, event: ev });
+});
+
+app.get('/guard/events', (req, res) => {
+  const since = String(req.query.since ?? '');
+  const out = since
+    ? guardEvents.filter((e) => new Date(e.createdAt).getTime() > new Date(since).getTime())
+    : guardEvents;
+  res.json({ events: out.slice(0, 20) });
 });
 
 app.post('/monitor/start', async (req, res) => {

@@ -326,10 +326,9 @@ export function App() {
   return (
     <div className="page">
       <header className="hero">
-        <img src="/pristine.svg" alt="Pristine AI avatar" className="pristine-avatar" />
+        <img src="/MyWallet%20Hygiene%20logo.png" alt="My Wallet Hygiene logo" className="pristine-avatar" />
         <div>
           <h1>My Wallet Hygiene</h1>
-          <p>Pristine — your wallet hygiene AI assistant</p>
         </div>
       </header>
 

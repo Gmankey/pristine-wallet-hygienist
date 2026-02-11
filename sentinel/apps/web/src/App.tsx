@@ -333,8 +333,8 @@ export function App() {
         </div>
       </header>
 
-      <section className="pristine-hero" aria-live="polite" style={{ position: 'relative' }}>
-        <div className={`pristine-float-bubble ${hasHighRisk ? 'pristine-float-bubble-alert' : 'pristine-float-bubble-greeting'}`} style={{ position: 'relative' }}>
+      <section className="pristine-hero" aria-live="polite">
+        <div className={`pristine-float-bubble ${hasHighRisk ? 'pristine-float-bubble-alert' : 'pristine-float-bubble-greeting'}`}>
           {hasHighRisk ? (
             <>
               <h3>⚠️ I found something urgent</h3>
@@ -356,7 +356,7 @@ export function App() {
             </>
           )}
         </div>
-        <img src={pristineImage} alt="Pristine assistant" className="pristine-float-image" style={{ position: 'relative' }} />
+        <img src={pristineImage} alt="Pristine assistant" className="pristine-float-image" />
       </section>
 
       <section className="card controls">

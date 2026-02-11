@@ -494,6 +494,13 @@ export function App() {
 
   useEffect(() => {
     const seen = seenMonitorAlertIdsRef.current;
+
+    // First snapshot after monitor start is baseline context, not an instant alert.
+    if (seen.size === 0) {
+      for (const a of monitorAlerts) seen.add(a.id);
+      return;
+    }
+
     const newestRisk = monitorAlerts.find(
       (a) => !seen.has(a.id) && (a.severity === 'high' || a.severity === 'critical'),
     );

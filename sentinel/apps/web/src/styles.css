@@ -12,7 +12,7 @@ body {
   max-width: 1100px;
   margin: 0 auto;
   padding: 24px;
-  padding-top: 340px;
+  padding-top: 300px;
 }
 
 .hero {
@@ -273,7 +273,7 @@ li {
 
 .pristine-hero {
   position: fixed;
-  top: 96px;
+  top: 78px;
   left: 50%;
   transform: translateX(-50%);
   width: min(1100px, calc(100vw - 48px));

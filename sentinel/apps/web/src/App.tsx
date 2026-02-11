@@ -195,18 +195,21 @@ export function App() {
     }
   }
 
-  function enablePristineAlerts() {
-    setVoiceAlertsEnabled(true);
+  function togglePristineAlerts() {
+    const next = !voiceAlertsEnabled;
+    setVoiceAlertsEnabled(next);
 
-    const audio = alertAudioRef.current ?? new Audio('/hey_listen.mp3');
-    alertAudioRef.current = audio;
-    audio.currentTime = 0;
-    void audio.play().catch(() => {
-      // browser may block autoplay until user gesture
-    });
+    if (next) {
+      const audio = alertAudioRef.current ?? new Audio('/hey_listen.mp3');
+      alertAudioRef.current = audio;
+      audio.currentTime = 0;
+      void audio.play().catch(() => {
+        // browser may block autoplay until user gesture
+      });
 
-    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-      void Notification.requestPermission();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        void Notification.requestPermission();
+      }
     }
   }
 
@@ -370,6 +373,15 @@ export function App() {
     if (alertTimerRef.current) window.clearTimeout(alertTimerRef.current);
   }, []);
 
+  async function toggleMonitor() {
+    if (monitorStarting || loading) return;
+    if (monitorStatus.running) {
+      await stopBackgroundMonitor();
+      return;
+    }
+    await startBackgroundMonitor();
+  }
+
   return (
     <div className="page">
       <header className="hero">
@@ -415,13 +427,25 @@ export function App() {
           <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
         </label>
         <button type="button" onClick={connectInjectedWallet}>Connect Wallet</button>
-        <button type="button" onClick={enablePristineAlerts}>
-          {voiceAlertsEnabled ? 'Pristine alerts enabled' : 'Enable Pristine alerts'}
+        <button
+          type="button"
+          className={voiceAlertsEnabled ? 'state-on' : 'state-off'}
+          onClick={togglePristineAlerts}
+        >
+          {voiceAlertsEnabled ? 'Pristine alerts ON' : 'Pristine alerts OFF'}
         </button>
-        <button type="button" onClick={startBackgroundMonitor} disabled={monitorStarting || loading}>
-          {monitorStarting ? 'Starting monitor…' : 'Start Monitor'}
+        <button
+          type="button"
+          className={monitorStatus.running ? 'state-on' : 'state-off'}
+          onClick={toggleMonitor}
+          disabled={monitorStarting || loading}
+        >
+          {monitorStarting
+            ? 'Starting monitor…'
+            : monitorStatus.running
+              ? 'Stop Monitor'
+              : 'Start Monitor'}
         </button>
-        <button type="button" onClick={stopBackgroundMonitor}>Stop Monitor</button>
       </section>
 
       {error && <section className="card error">{error}</section>}

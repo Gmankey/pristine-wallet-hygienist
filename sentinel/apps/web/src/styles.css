@@ -98,6 +98,26 @@ button:disabled {
   cursor: not-allowed;
 }
 
+button.state-on {
+  background: #2f9e44;
+  border-color: #2f9e44;
+}
+
+button.state-on:hover {
+  background: #36b54e;
+  border-color: #36b54e;
+}
+
+button.state-off {
+  background: #5f6b7a;
+  border-color: #5f6b7a;
+}
+
+button.state-off:hover {
+  background: #6d7988;
+  border-color: #6d7988;
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

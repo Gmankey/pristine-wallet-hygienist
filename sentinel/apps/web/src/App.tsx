@@ -462,8 +462,53 @@ export function App() {
           message: result.event.message,
           sourceUrl: result.event.sourceUrl,
         });
+
+        // Add LI.FI incident details without wiping other active demo alerts.
+        const tweetAlert: Alert = {
+          id: `demo-alert-${result.event.id}`,
+          protocolName: 'LI.FI',
+          threatTitle: 'Live incident reported',
+          threatSummary: 'LI.FI reported a live incident. Wallets with active approvals may be exposed.',
+          sourceUrl: result.event.sourceUrl,
+          severity: 'critical',
+          matchType: 'direct',
+          confidence: 0.96,
+          rationale: 'Protocol incident report matches monitored wallet exposure.',
+        };
+        setAlerts((prev) => [tweetAlert, ...prev.filter((a) => a.id !== tweetAlert.id)]);
+
+        const tweetActions: FixAction[] = [
+          {
+            id: `demo-revoke-${result.event.id}-a`,
+            type: 'revoke-approval',
+            targetProtocol: 'LI.FI',
+            reason: 'Remove token access from the affected LI.FI spender.',
+            urgency: 'now',
+            revoke: {
+              tokenAddress: '0xtokenaaaa',
+              spender: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+            },
+          },
+          {
+            id: `demo-revoke-${result.event.id}-b`,
+            type: 'revoke-approval',
+            targetProtocol: 'LI.FI',
+            reason: 'Remove token access from the second affected LI.FI spender.',
+            urgency: 'now',
+            revoke: {
+              tokenAddress: '0xtokenbbbb',
+              spender: '0x341e94069f53234fE6DabeF707aD424830525715',
+            },
+          },
+        ];
+        setActions((prev) => [...tweetActions, ...prev]);
+        setSelectedActionIds((prev) => ({
+          ...prev,
+          ...Object.fromEntries(tweetActions.map((a) => [a.id, true])),
+        }));
+        setExpectedDelta((prev) => Math.max(prev ?? 0, 10));
+
         triggerPristineAlert('⚠️ Pristine instant alert', result.event.title);
-        await runScanFlow();
       }
     } catch (e: any) {
       setError(e.message || 'Failed to trigger tweet incident demo');
@@ -494,19 +539,19 @@ export function App() {
         });
 
         // Keep demo 2 consistent: Stargate-specific incident details/fixes.
-        setAlerts([
-          {
-            id: `demo-alert-${result.event.id}`,
-            protocolName: 'Stargate',
-            threatTitle: 'Suspicious approval request',
-            threatSummary: 'This approval could let the spender move your tokens later without asking again.',
-            sourceUrl: result.event.sourceUrl,
-            severity: 'critical',
-            matchType: 'direct',
-            confidence: 0.97,
-            rationale: 'Pending transaction requests broad token allowance to an untrusted spender.',
-          },
-        ]);
+        const riskyAlert: Alert = {
+          id: `demo-alert-${result.event.id}`,
+          protocolName: 'Stargate',
+          threatTitle: 'Suspicious approval request',
+          threatSummary: 'This approval could let the spender move your tokens later without asking again.',
+          sourceUrl: result.event.sourceUrl,
+          severity: 'critical',
+          matchType: 'direct',
+          confidence: 0.97,
+          rationale: 'Pending transaction requests broad token allowance to an untrusted spender.',
+        };
+        setAlerts((prev) => [riskyAlert, ...prev.filter((a) => a.id !== riskyAlert.id)]);
+
         const demoActions: FixAction[] = [
           {
             id: `demo-revoke-${result.event.id}`,
@@ -520,9 +565,12 @@ export function App() {
             },
           },
         ];
-        setActions(demoActions);
-        setSelectedActionIds(Object.fromEntries(demoActions.map((a) => [a.id, true])));
-        setExpectedDelta(10);
+        setActions((prev) => [...demoActions, ...prev]);
+        setSelectedActionIds((prev) => ({
+          ...prev,
+          ...Object.fromEntries(demoActions.map((a) => [a.id, true])),
+        }));
+        setExpectedDelta((prev) => Math.max(prev ?? 0, 10));
 
         triggerPristineAlert('⚠️ Pristine instant alert', result.event.title);
       }
@@ -658,7 +706,7 @@ export function App() {
                 {topAlert?.sourceUrl ? (
                   <a href={topAlert.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
                 ) : (
-                  <span className="muted-inline">Source: wallet transaction simulation</span>
+                  <span className="muted-inline">Source: wallet transaction</span>
                 )}
               </p>
               <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>

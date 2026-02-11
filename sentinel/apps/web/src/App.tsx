@@ -19,6 +19,8 @@ type Alert = {
   rationale: string;
   // Local UI override: warning can be shown without reducing wallet score yet.
   scoreImpact?: boolean;
+  // Optional direct penalty contribution for very high-confidence incidents.
+  scorePenalty?: number;
 };
 type FixAction = {
   id: string;
@@ -146,6 +148,10 @@ function computeLiveScore(exposure: Exposure | null, alerts: Alert[]): number | 
 
   let threatPenalty = 0;
   for (const a of scoreAlerts) {
+    if (typeof a.scorePenalty === 'number') {
+      threatPenalty += a.scorePenalty;
+      continue;
+    }
     const sev = a.severity === 'critical' ? 20 : a.severity === 'high' ? 12 : a.severity === 'medium' ? 6 : 2;
     const matchBoost = a.matchType === 'direct' ? 1 : a.matchType === 'indirect' ? 0.6 : 0.25;
     threatPenalty += sev * matchBoost * a.confidence;
@@ -569,6 +575,7 @@ export function App() {
           matchType: 'direct',
           confidence: 1,
           rationale: 'Protocol incident report matches monitored wallet exposure.',
+          scorePenalty: 60,
         };
         setAlerts((prev) => [tweetAlert, ...prev.filter((a) => a.id !== tweetAlert.id)]);
 

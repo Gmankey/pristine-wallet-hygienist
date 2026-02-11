@@ -242,6 +242,9 @@ li {
 }
 
 .pristine-hero {
+  position: sticky;
+  top: 10px;
+  z-index: 40;
   display: grid;
   grid-template-columns: 1fr 170px;
   gap: 10px;

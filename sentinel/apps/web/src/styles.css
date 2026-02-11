@@ -243,7 +243,7 @@ li {
 }
 
 .pristine-hero {
-  position: relative;
+  position: static;
   overflow: visible;
   display: grid;
   grid-template-columns: 1fr 170px;

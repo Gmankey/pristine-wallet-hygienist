@@ -315,7 +315,7 @@ export function App() {
   return (
     <div className="page">
       <header className="hero">
-        <img src="/lobster.svg" alt="Lobster mascot" className="lobster" />
+        <img src="/pristine.svg" alt="Pristine AI avatar" className="lobster" />
         <div>
           <h1>My Wallet Hygiene</h1>
           <p>Pristine — your wallet hygiene AI assistant</p>

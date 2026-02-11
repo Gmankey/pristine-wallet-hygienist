@@ -54,9 +54,10 @@ type MonitorAlert = {
   score?: number;
 };
 
-type GuardEvent = {
+type DemoEvent = {
   id: string;
   createdAt: string;
+  kind: 'tweet' | 'risky-tx';
   severity: string;
   title: string;
   message: string;
@@ -157,11 +158,10 @@ export function App() {
   const [voiceAlertsEnabled, setVoiceAlertsEnabled] = useState(false);
   const [alertModeActive, setAlertModeActive] = useState(false);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
-  const [watchUrl, setWatchUrl] = useState('https://multichain.org');
 
   const seenMonitorAlertIdsRef = useRef(new Set<string>());
-  const seenGuardEventIdsRef = useRef(new Set<string>());
-  const lastGuardPollAtRef = useRef<string>('');
+  const seenDemoEventIdsRef = useRef(new Set<string>());
+  const lastDemoPollAtRef = useRef<string>('');
   const alertTimerRef = useRef<number | null>(null);
   const alertAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -371,34 +371,53 @@ export function App() {
     }
   }
 
-  async function pollGuardEvents() {
+  async function pollDemoEvents() {
     try {
-      const q = lastGuardPollAtRef.current ? `?since=${encodeURIComponent(lastGuardPollAtRef.current)}` : '';
-      const res = await apiGet<{ events: GuardEvent[] }>(`/guard/events${q}`);
+      const q = lastDemoPollAtRef.current ? `?since=${encodeURIComponent(lastDemoPollAtRef.current)}` : '';
+      const res = await apiGet<{ events: DemoEvent[] }>(`/demo/events${q}`);
       if (!res.events?.length) return;
 
       for (const ev of res.events) {
-        if (seenGuardEventIdsRef.current.has(ev.id)) continue;
-        seenGuardEventIdsRef.current.add(ev.id);
-        triggerPristineAlert('⚠️ Pristine guard alert', ev.title);
+        if (seenDemoEventIdsRef.current.has(ev.id)) continue;
+        seenDemoEventIdsRef.current.add(ev.id);
+        triggerPristineAlert('⚠️ Pristine instant alert', ev.title);
       }
 
-      lastGuardPollAtRef.current = res.events[0]?.createdAt ?? lastGuardPollAtRef.current;
+      lastDemoPollAtRef.current = res.events[0]?.createdAt ?? lastDemoPollAtRef.current;
     } catch {
-      // ignore guard polling errors
+      // ignore demo event polling errors
     }
   }
 
-  async function checkWatchedUrl() {
+  async function triggerTweetIncidentDemo() {
     setError(null);
     try {
-      const result = await apiPost<{ flagged: boolean; event?: GuardEvent }>('/guard/check', { url: watchUrl, action: 'connect-wallet' });
-      if (result.flagged && result.event) {
-        seenGuardEventIdsRef.current.add(result.event.id);
-        triggerPristineAlert('⚠️ Pristine guard alert', result.event.title);
+      const result = await apiPost<{ ok: boolean; event?: DemoEvent }>('/demo/trigger-tweet', {
+        protocolName: 'LI.FI',
+        sourceUrl: 'https://x.com/lifiprotocol',
+      });
+      if (result.event) {
+        seenDemoEventIdsRef.current.add(result.event.id);
+        triggerPristineAlert('⚠️ Pristine instant alert', result.event.title);
       }
     } catch (e: any) {
-      setError(e.message || 'Failed to check protocol URL');
+      setError(e.message || 'Failed to trigger tweet incident demo');
+    }
+  }
+
+  async function triggerRiskyTxDemo() {
+    setError(null);
+    try {
+      const result = await apiPost<{ ok: boolean; event?: DemoEvent }>('/demo/trigger-risky-tx', {
+        protocolName: 'LI.FI',
+        spender: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+      });
+      if (result.event) {
+        seenDemoEventIdsRef.current.add(result.event.id);
+        triggerPristineAlert('⚠️ Pristine instant alert', result.event.title);
+      }
+    } catch (e: any) {
+      setError(e.message || 'Failed to trigger risky transaction demo');
     }
   }
 
@@ -417,7 +436,7 @@ export function App() {
       });
       setMonitorStatus(status);
       await refreshMonitor();
-      await pollGuardEvents();
+      await pollDemoEvents();
     } catch (e: any) {
       setError(e.message || 'Failed to start monitor');
     } finally {
@@ -440,7 +459,7 @@ export function App() {
     if (!monitorStatus.running) return;
     const timer = setInterval(() => {
       void refreshMonitor();
-      void pollGuardEvents();
+      void pollDemoEvents();
     }, 3000);
     return () => clearInterval(timer);
   }, [monitorStatus.running, walletAddress, effectiveChainId]);
@@ -539,11 +558,8 @@ export function App() {
               ? 'Stop Monitor'
               : 'Start Monitor'}
         </button>
-        <label>
-          Site URL
-          <input value={watchUrl} onChange={(e) => setWatchUrl(e.target.value)} />
-        </label>
-        <button type="button" onClick={checkWatchedUrl}>Check site risk</button>
+        <button type="button" onClick={triggerTweetIncidentDemo}>Demo: exploit tweet alert</button>
+        <button type="button" onClick={triggerRiskyTxDemo}>Demo: risky transaction alert</button>
       </section>
 
       {error && <section className="card error">{error}</section>}

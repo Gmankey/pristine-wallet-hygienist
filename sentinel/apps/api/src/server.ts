@@ -61,29 +61,27 @@ const monitorStopSchema = z.object({
   chainId: z.number().int().min(0).default(10143),
 });
 
-const guardCheckSchema = z.object({
-  url: z.string().url(),
-  action: z.string().optional(),
+const demoTweetSchema = z.object({
+  protocolName: z.string().default('LI.FI'),
+  sourceUrl: z.string().url().default('https://x.com/lifiprotocol'),
 });
 
-type GuardEvent = {
+const demoRiskyTxSchema = z.object({
+  protocolName: z.string().default('LI.FI'),
+  spender: z.string().default('0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE'),
+});
+
+type DemoEvent = {
   id: string;
   createdAt: string;
+  kind: 'tweet' | 'risky-tx';
   severity: 'high' | 'critical';
   title: string;
   message: string;
   sourceUrl?: string;
 };
 
-const guardEvents: GuardEvent[] = [];
-const riskyDomains = [
-  {
-    host: 'multichain.org',
-    severity: 'critical' as const,
-    title: 'Known high-risk protocol domain detected',
-    message: 'This domain has historical exploit risk signals. Avoid signing approvals until verified safe.',
-  },
-];
+const demoEvents: DemoEvent[] = [];
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'sentinel-api', ts: new Date().toISOString() });
 });
@@ -92,35 +90,48 @@ app.get('/demo/seed', (_req, res) => {
   res.json(getDemoSeed());
 });
 
-app.post('/guard/check', (req, res) => {
-  const parsed = guardCheckSchema.safeParse(req.body);
+app.post('/demo/trigger-tweet', (req, res) => {
+  const parsed = demoTweetSchema.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  const u = new URL(parsed.data.url);
-  const host = u.hostname.toLowerCase();
-  const risky = riskyDomains.find((d) => host === d.host || host.endsWith(`.${d.host}`));
-  if (!risky) return res.json({ flagged: false });
-
-  const ev: GuardEvent = {
-    id: `guard-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  const ev: DemoEvent = {
+    id: `demo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     createdAt: new Date().toISOString(),
-    severity: risky.severity,
-    title: risky.title,
-    message: risky.message,
-    sourceUrl: parsed.data.url,
+    kind: 'tweet',
+    severity: 'critical',
+    title: `Fresh incident post detected for ${parsed.data.protocolName}`,
+    message: 'Official security incident post matched your monitored exposure. Review and revoke risky approvals now.',
+    sourceUrl: parsed.data.sourceUrl,
   };
 
-  guardEvents.unshift(ev);
-  while (guardEvents.length > 50) guardEvents.pop();
-
-  return res.json({ flagged: true, event: ev });
+  demoEvents.unshift(ev);
+  while (demoEvents.length > 50) demoEvents.pop();
+  return res.json({ ok: true, event: ev });
 });
 
-app.get('/guard/events', (req, res) => {
+app.post('/demo/trigger-risky-tx', (req, res) => {
+  const parsed = demoRiskyTxSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const ev: DemoEvent = {
+    id: `demo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: new Date().toISOString(),
+    kind: 'risky-tx',
+    severity: 'critical',
+    title: `Risky approval transaction detected (${parsed.data.protocolName})`,
+    message: `Unlimited approval attempt to spender ${parsed.data.spender.slice(0, 10)}... detected before confirmation.`,
+  };
+
+  demoEvents.unshift(ev);
+  while (demoEvents.length > 50) demoEvents.pop();
+  return res.json({ ok: true, event: ev });
+});
+
+app.get('/demo/events', (req, res) => {
   const since = String(req.query.since ?? '');
   const out = since
-    ? guardEvents.filter((e) => new Date(e.createdAt).getTime() > new Date(since).getTime())
-    : guardEvents;
+    ? demoEvents.filter((e) => new Date(e.createdAt).getTime() > new Date(since).getTime())
+    : demoEvents;
   res.json({ events: out.slice(0, 20) });
 });
 

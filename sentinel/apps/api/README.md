@@ -19,6 +19,8 @@ Server: `http://localhost:8787`
 - `POST /monitor/stop`
 - `GET /monitor/status?walletAddress=0x...&chainId=10143`
 - `GET /monitor/alerts?walletAddress=0x...&chainId=10143`
+
+Use `chainId=0` for all-chains monitoring profile.
 - `POST /scan`
   - body: `{ "walletAddress": "0x...", "chainId": 10143 }`
 - `POST /intel/poll`

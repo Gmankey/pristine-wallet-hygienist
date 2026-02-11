@@ -147,7 +147,29 @@ li {
 }
 
 .hint {
+  position: relative;
   cursor: help;
-  opacity: 0.85;
+  opacity: 0.9;
   font-size: 12px;
+}
+
+.hint:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 0;
+  top: 18px;
+  z-index: 10;
+  width: 260px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #3b4a79;
+  background: #0f1629;
+  color: #f6f7fb;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.muted {
+  opacity: 0.8;
+  font-size: 13px;
 }

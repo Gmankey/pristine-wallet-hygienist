@@ -55,6 +55,7 @@ type MonitorAlert = {
   severity: string;
   title: string;
   message: string;
+  sourceUrl?: string;
   score?: number;
 };
 
@@ -96,6 +97,7 @@ function severityRank(sev: string) {
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
   const [chainId, setChainId] = useState(10143);
+  const [allChains, setAllChains] = useState(false);
   const [demoMode, setDemoMode] = useState(true);
   const [loading, setLoading] = useState(false);
   const [executing, setExecuting] = useState(false);
@@ -122,6 +124,7 @@ export function App() {
     [actions, selectedActionIds],
   );
 
+  const effectiveChainId = allChains ? 0 : chainId;
   const currentScore = scoreAfterAlerts?.total ?? monitorStatus.lastScore ?? scoreBefore?.total ?? null;
   const projectedScore = currentScore !== null && expectedDelta !== null ? Math.min(100, currentScore + expectedDelta) : null;
   const topAlert = useMemo<{ severity: string; title: string; sourceUrl?: string } | undefined>(() => {
@@ -172,7 +175,7 @@ export function App() {
     try {
       const scan = await apiPost<{ exposure: Exposure; scoreBefore: { total: number } }>('/scan', {
         walletAddress,
-        chainId,
+        chainId: effectiveChainId,
       });
       setExposure(scan.exposure);
       setScoreBefore(scan.scoreBefore);
@@ -226,9 +229,9 @@ export function App() {
 
   async function refreshMonitor() {
     try {
-      const status = await apiGet<MonitorStatus>(`/monitor/status?walletAddress=${walletAddress}&chainId=${chainId}`);
+      const status = await apiGet<MonitorStatus>(`/monitor/status?walletAddress=${walletAddress}&chainId=${effectiveChainId}`);
       setMonitorStatus(status);
-      const alerts = await apiGet<{ alerts: MonitorAlert[] }>(`/monitor/alerts?walletAddress=${walletAddress}&chainId=${chainId}`);
+      const alerts = await apiGet<{ alerts: MonitorAlert[] }>(`/monitor/alerts?walletAddress=${walletAddress}&chainId=${effectiveChainId}`);
       setMonitorAlerts(alerts.alerts);
     } catch {
       // ignore refresh errors in UI polling path
@@ -240,7 +243,7 @@ export function App() {
     try {
       const status = await apiPost<MonitorStatus>('/monitor/start', {
         walletAddress,
-        chainId,
+        chainId: effectiveChainId,
         demoMode,
         intervalSec: 60,
       });
@@ -254,7 +257,7 @@ export function App() {
   async function stopBackgroundMonitor() {
     setError(null);
     try {
-      await apiPost('/monitor/stop', { walletAddress, chainId });
+      await apiPost('/monitor/stop', { walletAddress, chainId: effectiveChainId });
       setMonitorStatus({ running: false });
       setMonitorAlerts([]);
     } catch (e: any) {
@@ -268,7 +271,7 @@ export function App() {
       void refreshMonitor();
     }, 10000);
     return () => clearInterval(timer);
-  }, [monitorStatus.running, walletAddress, chainId]);
+  }, [monitorStatus.running, walletAddress, effectiveChainId]);
 
   return (
     <div className="page">
@@ -282,10 +285,16 @@ export function App() {
           Wallet Address
           <input value={walletAddress} onChange={(e) => setWalletAddress(e.target.value)} />
         </label>
-        <label>
-          Chain ID <span className="hint" title="Sentinel monitors one chain context at a time right now (for example 10143 = Monad). Multi-chain batch mode can be added next.">ⓘ</span>
-          <input type="number" value={chainId} onChange={(e) => setChainId(Number(e.target.value))} />
+        <label className="toggle">
+          All chains
+          <input type="checkbox" checked={allChains} onChange={(e) => setAllChains(e.target.checked)} />
         </label>
+        {!allChains && (
+          <label>
+            Chain ID <span className="hint" data-tip="Monitor one chain only. Example: 10143 = Monad.">ⓘ</span>
+            <input type="number" value={chainId} onChange={(e) => setChainId(Number(e.target.value))} />
+          </label>
+        )}
         <label className="toggle">
           Demo Mode
           <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
@@ -316,8 +325,9 @@ export function App() {
         <div className="card">
           <h3>At a glance</h3>
           <p>Monitor: <strong>{monitorStatus.running ? 'Running' : 'Stopped'}</strong></p>
+          <p>Scope: <strong>{allChains ? 'All configured chains' : `Chain ${chainId}`}</strong></p>
           <p>Last checked: <strong>{formatLocal(monitorStatus.lastRunAt)}</strong></p>
-          <p>Critical alerts: <strong>{criticalAlerts}</strong></p>
+          <p>Critical alerts: <strong>{monitorStatus.lastCriticalCount ?? criticalAlerts}</strong></p>
           <p>Source mode: <strong>{intelSource ?? monitorStatus.lastSource ?? '-'}</strong></p>
           {monitorStatus.lastError && <p>Last error: <strong>{monitorStatus.lastError}</strong></p>}
           <button type="button" onClick={refreshMonitor}>Refresh</button>
@@ -343,16 +353,19 @@ export function App() {
         <h3>Exposure summary</h3>
         <p>
           Approvals: <strong>{exposure?.approvals?.length ?? 0}</strong>
-          <span className="hint" title="Token permissions your wallet has granted to other contracts. More active approvals = larger attack surface."> ⓘ</span>
+          <span className="hint" data-tip="Token permissions your wallet has granted to contracts. More active approvals = larger attack surface."> ⓘ</span>
         </p>
         <p>
           Protocols used: <strong>{exposure?.protocols?.length ?? 0}</strong>
-          <span className="hint" title="Projects your wallet is currently exposed to via activity/approvals."> ⓘ</span>
+          <span className="hint" data-tip="Projects your wallet is exposed to via approvals or interactions."> ⓘ</span>
         </p>
         <p>
           Holdings tracked: <strong>{exposure?.holdings?.length ?? 0}</strong>
-          <span className="hint" title="Assets detected in this scan context."> ⓘ</span>
+          <span className="hint" data-tip="Assets detected in the selected scan scope."> ⓘ</span>
         </p>
+        {(exposure?.approvals?.length ?? 0) === 0 && (exposure?.protocols?.length ?? 0) === 0 ? (
+          <p className="muted">No wallet exposure loaded yet. Click <strong>Scan + Match + Plan</strong> first.</p>
+        ) : null}
       </section>
 
       {recommendedSteps.length > 0 && (
@@ -471,6 +484,9 @@ export function App() {
               <li key={a.id}>
                 <strong>[{severityPlain(a.severity)}] {a.title}</strong> — {a.message} {a.score !== undefined ? `(score: ${a.score.toFixed(1)})` : ''}
                 <div>{formatLocal(a.createdAt)}</div>
+                {a.sourceUrl ? (
+                  <div><a href={a.sourceUrl} target="_blank" rel="noreferrer">Read source</a></div>
+                ) : null}
               </li>
             ))}
           </ul>

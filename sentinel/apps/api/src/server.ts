@@ -16,7 +16,7 @@ app.use(express.json());
 
 const scanSchema = z.object({
   walletAddress: z.string().min(10),
-  chainId: z.number().int().positive().default(10143),
+  chainId: z.number().int().min(0).default(10143),
 });
 
 const intelSchema = z.object({
@@ -35,14 +35,14 @@ const planSchema = z.object({
 
 const monitorStartSchema = z.object({
   walletAddress: z.string().min(10),
-  chainId: z.number().int().positive().default(10143),
+  chainId: z.number().int().min(0).default(10143),
   demoMode: z.boolean().default(true),
   intervalSec: z.number().int().min(10).max(3600).default(60),
 });
 
 const monitorStopSchema = z.object({
   walletAddress: z.string().min(10),
-  chainId: z.number().int().positive().default(10143),
+  chainId: z.number().int().min(0).default(10143),
 });
 
 app.get('/health', (_req, res) => {

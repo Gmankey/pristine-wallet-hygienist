@@ -1,8 +1,9 @@
 import { Alert, Exposure, ThreatEvent, computeScore } from '@sentinel/shared';
 import { matchThreats } from './logic.js';
-import { buildMockThreats } from './mockData.js';
+import { buildMockExposure, buildMockThreats } from './mockData.js';
 import { buildExposure } from './scanner.js';
 import { pollOfficialIntel } from './intel.js';
+import { protocolCatalog } from './catalog.js';
 
 type MonitorConfig = {
   walletAddress: string;
@@ -34,27 +35,53 @@ type MonitorState = {
 };
 
 const monitors = new Map<string, MonitorState>();
+const DEFAULT_ALL_CHAINS = [10143, 1, 8453, 42161];
 
 function keyFor(walletAddress: string, chainId: number) {
   return `${walletAddress.toLowerCase()}:${chainId}`;
 }
 
+async function buildMonitorExposure(config: MonitorConfig): Promise<Exposure> {
+  if (config.chainId !== 0) {
+    try {
+      return await buildExposure(config.walletAddress, config.chainId);
+    } catch {
+      return buildMockExposure(config.walletAddress, config.chainId);
+    }
+  }
+
+  // All-chains mode: aggregate across configured chains (best-effort)
+  const aggregated: Exposure = {
+    walletAddress: config.walletAddress,
+    chainId: 0,
+    holdings: [],
+    approvals: [],
+    interactions: [],
+    protocols: protocolCatalog,
+  };
+
+  for (const cid of DEFAULT_ALL_CHAINS) {
+    try {
+      const e = await buildExposure(config.walletAddress, cid);
+      aggregated.holdings.push(...e.holdings);
+      aggregated.approvals.push(...e.approvals);
+      aggregated.interactions.push(...e.interactions);
+      aggregated.protocols.push(...e.protocols);
+    } catch {
+      const e = buildMockExposure(config.walletAddress, cid);
+      aggregated.holdings.push(...e.holdings);
+      aggregated.approvals.push(...e.approvals);
+      aggregated.interactions.push(...e.interactions);
+      aggregated.protocols.push(...e.protocols);
+    }
+  }
+
+  return aggregated;
+}
+
 async function runCycle(state: MonitorState) {
   try {
-    let exposure: Exposure;
-    try {
-      exposure = await buildExposure(state.config.walletAddress, state.config.chainId);
-    } catch {
-      // if RPC unavailable, we still produce meaningful monitoring in demo mode
-      exposure = {
-        walletAddress: state.config.walletAddress,
-        chainId: state.config.chainId,
-        holdings: [],
-        approvals: [],
-        interactions: [],
-        protocols: [],
-      };
-    }
+    const exposure = await buildMonitorExposure(state.config);
 
     let threats: ThreatEvent[] = [];
     let source: MonitorState['lastSource'] = 'mock-fallback';
@@ -89,8 +116,9 @@ async function runCycle(state: MonitorState) {
           id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           createdAt: new Date().toISOString(),
           severity: c.severity,
-          title: 'New critical exposure detected',
-          message: c.rationale,
+          title: `${c.protocolName ?? 'Protocol'}: ${c.threatTitle ?? 'Critical security alert'}`,
+          message: c.threatSummary ?? c.rationale,
+          sourceUrl: c.sourceUrl,
           score,
         });
       }

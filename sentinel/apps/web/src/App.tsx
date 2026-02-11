@@ -17,6 +17,8 @@ type Alert = {
   matchType: string;
   confidence: number;
   rationale: string;
+  // Local UI override: warning can be shown without reducing wallet score yet.
+  scoreImpact?: boolean;
 };
 type FixAction = {
   id: string;
@@ -133,6 +135,7 @@ function clamp(n: number, min = 0, max = 100) {
 function computeLiveScore(exposure: Exposure | null, alerts: Alert[]): number | null {
   if (!exposure) return null;
   const approvals = exposure.approvals ?? [];
+  const scoreAlerts = alerts.filter((a) => a.scoreImpact !== false);
 
   let attackPenalty = 0;
   for (const a of approvals) {
@@ -141,7 +144,7 @@ function computeLiveScore(exposure: Exposure | null, alerts: Alert[]): number | 
   const attackSurface = clamp(100 - attackPenalty);
 
   let threatPenalty = 0;
-  for (const a of alerts) {
+  for (const a of scoreAlerts) {
     const sev = a.severity === 'critical' ? 20 : a.severity === 'high' ? 12 : a.severity === 'medium' ? 6 : 2;
     const matchBoost = a.matchType === 'direct' ? 1 : a.matchType === 'indirect' ? 0.6 : 0.25;
     threatPenalty += sev * matchBoost * a.confidence;
@@ -151,7 +154,7 @@ function computeLiveScore(exposure: Exposure | null, alerts: Alert[]): number | 
   const unknownUsage = approvals.filter((a) => !a.lastUsedAt).length;
   const permissionHygiene = clamp(100 - unknownUsage * 2);
 
-  const critical = alerts.filter((a) => a.severity === 'critical').length;
+  const critical = scoreAlerts.filter((a) => a.severity === 'critical').length;
   const unresolvedCriticalAging = clamp(100 - critical * 8);
 
   return clamp(
@@ -648,6 +651,7 @@ export function App() {
           matchType: 'direct',
           confidence: 0.97,
           rationale: 'Pending transaction requests broad token allowance to an untrusted spender.',
+          scoreImpact: false,
         };
         setAlerts((prev) => [riskyAlert, ...prev.filter((a) => a.id !== riskyAlert.id)]);
 

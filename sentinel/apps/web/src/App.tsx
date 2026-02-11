@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiGet, apiPost } from './api.js';
 
 type Exposure = {
-  approvals?: Array<{ tokenAddress: string; spender: string }>;
+  approvals?: Array<{ tokenAddress: string; spender: string; isUnlimited?: boolean; lastUsedAt?: string }>;
   protocols?: Array<{ name: string }>;
   holdings?: Array<{ symbol: string }>;
 };
@@ -126,6 +126,42 @@ function safetyReason(score: number | null) {
   return 'Critical exposure detected. Immediate cleanup is required.';
 }
 
+function clamp(n: number, min = 0, max = 100) {
+  return Math.max(min, Math.min(max, n));
+}
+
+function computeLiveScore(exposure: Exposure | null, alerts: Alert[]): number | null {
+  if (!exposure) return null;
+  const approvals = exposure.approvals ?? [];
+
+  let attackPenalty = 0;
+  for (const a of approvals) {
+    attackPenalty += a.isUnlimited ? 6 : 1;
+  }
+  const attackSurface = clamp(100 - attackPenalty);
+
+  let threatPenalty = 0;
+  for (const a of alerts) {
+    const sev = a.severity === 'critical' ? 20 : a.severity === 'high' ? 12 : a.severity === 'medium' ? 6 : 2;
+    const matchBoost = a.matchType === 'direct' ? 1 : a.matchType === 'indirect' ? 0.6 : 0.25;
+    threatPenalty += sev * matchBoost * a.confidence;
+  }
+  const activeThreatExposure = clamp(100 - threatPenalty);
+
+  const unknownUsage = approvals.filter((a) => !a.lastUsedAt).length;
+  const permissionHygiene = clamp(100 - unknownUsage * 2);
+
+  const critical = alerts.filter((a) => a.severity === 'critical').length;
+  const unresolvedCriticalAging = clamp(100 - critical * 8);
+
+  return clamp(
+    attackSurface * 0.35 +
+    activeThreatExposure * 0.4 +
+    permissionHygiene * 0.15 +
+    unresolvedCriticalAging * 0.1,
+  );
+}
+
 function conciseAlertDetail(a: Alert) {
   const summary = (a.threatSummary ?? '').trim();
   if (!summary) return a.rationale;
@@ -235,7 +271,11 @@ export function App() {
   );
 
   const effectiveChainId = 0;
-  const currentScore = scoreAfterAlerts?.total ?? monitorStatus.lastScore ?? scoreBefore?.total ?? null;
+  const liveScoreFromAlerts = useMemo(
+    () => (alerts.length > 0 ? computeLiveScore(exposure, alerts) : null),
+    [exposure, alerts],
+  );
+  const currentScore = scoreAfterAlerts?.total ?? liveScoreFromAlerts ?? monitorStatus.lastScore ?? scoreBefore?.total ?? null;
   const projectedScore = currentScore !== null && expectedDelta !== null ? Math.min(100, currentScore + expectedDelta) : null;
   const safety = safetyLevel(currentScore);
   const safetySummary = safetyReason(currentScore);

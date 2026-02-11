@@ -595,7 +595,7 @@ export function App() {
         <div className={`pristine-float-bubble ${hasHighRisk ? 'pristine-float-bubble-alert' : 'pristine-float-bubble-greeting'}`}>
           {hasHighRisk ? (
             <>
-              <h3>⚠️ I found something urgent</h3>
+              <h3>{activeIncident?.title ?? '⚠️ I found something urgent'}</h3>
               <p>
                 {activeIncident?.message ?? (topAlert ? topAlert.title : pristineMessage)}
                 {' '}

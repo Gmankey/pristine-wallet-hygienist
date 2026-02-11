@@ -106,8 +106,8 @@ app.post('/demo/trigger-tweet', (req, res) => {
     createdAt: new Date().toISOString(),
     kind: 'tweet',
     severity: 'critical',
-    title: `Fresh incident post detected for ${parsed.data.protocolName}`,
-    message: 'Official security incident post matched your monitored exposure. Review and revoke risky approvals now.',
+    title: `🚨 ${parsed.data.protocolName} reported a live security incident`,
+    message: `If you have active ${parsed.data.protocolName} approvals, your wallet may be exposed right now. Open the source post, confirm impact, and revoke risky approvals immediately.`,
     sourceUrl: parsed.data.sourceUrl,
   };
 
@@ -125,8 +125,8 @@ app.post('/demo/trigger-risky-tx', (req, res) => {
     createdAt: new Date().toISOString(),
     kind: 'risky-tx',
     severity: 'critical',
-    title: `Risky approval transaction detected (${parsed.data.protocolName})`,
-    message: `Unlimited approval attempt to spender ${parsed.data.spender.slice(0, 10)}... detected before confirmation.`,
+    title: `🚨 Risky ${parsed.data.protocolName} approval attempt detected`,
+    message: `You’re about to grant broad token access to ${parsed.data.spender.slice(0, 10)}... If this wasn’t intentional, reject the tx and revoke any existing unlimited approvals now.`,
   };
 
   demoEvents.unshift(ev);
@@ -156,8 +156,8 @@ app.post('/demo/twitter-webhook', (req, res) => {
     createdAt: new Date().toISOString(),
     kind: 'tweet',
     severity: 'critical',
-    title: `Fresh incident post detected for ${protocol}`,
-    message: 'Official security incident post matched your monitored exposure. Review and revoke risky approvals now.',
+    title: `🚨 ${protocol} reported a live security incident`,
+    message: `Your monitored wallet may be exposed if ${protocol} approvals are active. Verify the incident post and revoke risky approvals immediately.`,
     sourceUrl: parsed.data.sourceUrl,
   };
 

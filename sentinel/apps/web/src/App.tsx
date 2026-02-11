@@ -244,6 +244,11 @@ export function App() {
 
   function addIncident(incident: { id: string; title: string; message: string; sourceUrl?: string }) {
     setIncidentHistory((prev) => {
+      const semanticDup = prev.find(
+        (x) => !x.resolved && x.title === incident.title && x.message === incident.message && x.sourceUrl === incident.sourceUrl,
+      );
+      if (semanticDup) return prev;
+
       const withoutDuplicate = prev.filter((x) => x.id !== incident.id);
       return [{ ...incident, resolved: false, createdAt: new Date().toISOString() }, ...withoutDuplicate];
     });
@@ -489,14 +494,20 @@ export function App() {
       for (const ev of res.events) {
         if (seenDemoEventIdsRef.current.has(ev.id)) continue;
         seenDemoEventIdsRef.current.add(ev.id);
-        setMonitorAlerts((prev) => [{
-          id: ev.id,
-          createdAt: ev.createdAt,
-          severity: ev.severity,
-          title: ev.title,
-          message: ev.message,
-          sourceUrl: ev.sourceUrl,
-        }, ...prev]);
+        setMonitorAlerts((prev) => {
+          const exists = prev.some((a) =>
+            a.severity === ev.severity && a.title === ev.title && a.message === ev.message && a.sourceUrl === ev.sourceUrl,
+          );
+          if (exists) return prev;
+          return [{
+            id: ev.id,
+            createdAt: ev.createdAt,
+            severity: ev.severity,
+            title: ev.title,
+            message: ev.message,
+            sourceUrl: ev.sourceUrl,
+          }, ...prev];
+        });
         addIncident({ id: ev.id, title: ev.title, message: ev.message, sourceUrl: ev.sourceUrl });
         triggerPristineAlert('⚠️ Pristine instant alert', ev.title);
       }
@@ -516,14 +527,23 @@ export function App() {
       });
       if (result.event) {
         seenDemoEventIdsRef.current.add(result.event.id);
-        setMonitorAlerts((prev) => [{
-          id: result.event!.id,
-          createdAt: result.event!.createdAt,
-          severity: result.event!.severity,
-          title: result.event!.title,
-          message: result.event!.message,
-          sourceUrl: result.event!.sourceUrl,
-        }, ...prev]);
+        setMonitorAlerts((prev) => {
+          const exists = prev.some((a) =>
+            a.severity === result.event!.severity &&
+            a.title === result.event!.title &&
+            a.message === result.event!.message &&
+            a.sourceUrl === result.event!.sourceUrl,
+          );
+          if (exists) return prev;
+          return [{
+            id: result.event!.id,
+            createdAt: result.event!.createdAt,
+            severity: result.event!.severity,
+            title: result.event!.title,
+            message: result.event!.message,
+            sourceUrl: result.event!.sourceUrl,
+          }, ...prev];
+        });
         addIncident({
           id: result.event.id,
           title: result.event.title,
@@ -533,7 +553,7 @@ export function App() {
 
         // Add LI.FI incident details without wiping other active demo alerts.
         const tweetAlert: Alert = {
-          id: `demo-alert-${result.event.id}`,
+          id: 'demo-alert-lifi-incident',
           protocolName: 'LI.FI',
           threatTitle: 'Live incident reported',
           threatSummary: 'LI.FI reported a live incident. Wallets with active approvals may be exposed.',
@@ -547,7 +567,7 @@ export function App() {
 
         const tweetActions: FixAction[] = [
           {
-            id: `demo-revoke-${result.event.id}-a`,
+            id: 'demo-revoke-lifi-a',
             type: 'revoke-approval',
             targetProtocol: 'LI.FI',
             reason: 'Remove token access from the affected LI.FI spender.',
@@ -558,7 +578,7 @@ export function App() {
             },
           },
           {
-            id: `demo-revoke-${result.event.id}-b`,
+            id: 'demo-revoke-lifi-b',
             type: 'revoke-approval',
             targetProtocol: 'LI.FI',
             reason: 'Remove token access from the second affected LI.FI spender.',
@@ -569,7 +589,8 @@ export function App() {
             },
           },
         ];
-        setActions((prev) => [...tweetActions, ...prev]);
+        const tweetIds = new Set(tweetActions.map((a) => a.id));
+        setActions((prev) => [...tweetActions, ...prev.filter((a) => !tweetIds.has(a.id))]);
         setSelectedActionIds((prev) => ({
           ...prev,
           ...Object.fromEntries(tweetActions.map((a) => [a.id, true])),
@@ -592,14 +613,23 @@ export function App() {
       });
       if (result.event) {
         seenDemoEventIdsRef.current.add(result.event.id);
-        setMonitorAlerts((prev) => [{
-          id: result.event!.id,
-          createdAt: result.event!.createdAt,
-          severity: result.event!.severity,
-          title: result.event!.title,
-          message: result.event!.message,
-          sourceUrl: result.event!.sourceUrl,
-        }, ...prev]);
+        setMonitorAlerts((prev) => {
+          const exists = prev.some((a) =>
+            a.severity === result.event!.severity &&
+            a.title === result.event!.title &&
+            a.message === result.event!.message &&
+            a.sourceUrl === result.event!.sourceUrl,
+          );
+          if (exists) return prev;
+          return [{
+            id: result.event!.id,
+            createdAt: result.event!.createdAt,
+            severity: result.event!.severity,
+            title: result.event!.title,
+            message: result.event!.message,
+            sourceUrl: result.event!.sourceUrl,
+          }, ...prev];
+        });
         addIncident({
           id: result.event.id,
           title: result.event.title,
@@ -609,7 +639,7 @@ export function App() {
 
         // Keep demo 2 consistent: Stargate-specific incident details/fixes.
         const riskyAlert: Alert = {
-          id: `demo-alert-${result.event.id}`,
+          id: 'demo-alert-stargate-approval',
           protocolName: 'Stargate',
           threatTitle: 'Suspicious approval request',
           threatSummary: 'This approval could let the spender move your tokens later without asking again.',
@@ -623,7 +653,7 @@ export function App() {
 
         const demoActions: FixAction[] = [
           {
-            id: `demo-revoke-${result.event.id}`,
+            id: 'demo-revoke-stargate',
             type: 'revoke-approval',
             targetProtocol: 'Stargate',
             reason: 'Remove token access from the suspicious spender immediately.',
@@ -634,7 +664,8 @@ export function App() {
             },
           },
         ];
-        setActions((prev) => [...demoActions, ...prev]);
+        const riskyIds = new Set(demoActions.map((a) => a.id));
+        setActions((prev) => [...demoActions, ...prev.filter((a) => !riskyIds.has(a.id))]);
         setSelectedActionIds((prev) => ({
           ...prev,
           ...Object.fromEntries(demoActions.map((a) => [a.id, true])),

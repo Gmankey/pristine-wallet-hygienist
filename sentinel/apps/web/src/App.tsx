@@ -362,8 +362,8 @@ export function App() {
 
       {error && <section className="card error">{error}</section>}
 
-      <section className={`card priority priority-with-pristine ${topAlert?.severity === 'critical' ? 'priority-critical' : topAlert ? 'priority-watch' : 'priority-safe'}`} aria-live="polite">
-        <div className="priority-content">
+      <aside className="pristine-float" aria-live="polite">
+        <div className={`pristine-float-bubble ${hasHighRisk ? 'pristine-float-bubble-alert' : 'pristine-float-bubble-greeting'}`}>
           {hasHighRisk ? (
             <>
               <h3>⚠️ I found something urgent</h3>
@@ -385,10 +385,8 @@ export function App() {
             </>
           )}
         </div>
-        <div className="priority-pristine-image-wrap" aria-hidden="true">
-          <img src={pristineImage} alt="" className="priority-pristine-image" />
-        </div>
-      </section>
+        <img src={pristineImage} alt="Pristine assistant" className="pristine-float-image" />
+      </aside>
 
       <section className="card">
         <h3>Safety score (higher is better)</h3>

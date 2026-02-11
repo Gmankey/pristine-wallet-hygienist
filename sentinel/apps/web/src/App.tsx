@@ -167,6 +167,10 @@ export function App() {
   const alertAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const criticalAlerts = useMemo(() => alerts.filter((a) => a.severity === 'critical').length, [alerts]);
+  const monitorCriticalAlerts = useMemo(
+    () => monitorAlerts.filter((a) => a.severity === 'critical').length,
+    [monitorAlerts],
+  );
   const selectedActions = useMemo(
     () => actions.filter((a) => selectedActionIds[a.id]),
     [actions, selectedActionIds],
@@ -453,8 +457,19 @@ export function App() {
     setMonitorStarting(true);
     setError(null);
     try {
-      const scanOk = await runScanFlow();
-      if (!scanOk) return;
+      // Baseline-only wallet scan (no threat matching) so monitor start stays calm.
+      const scan = await apiPost<{ exposure: Exposure; scoreBefore: { total: number } }>('/scan', {
+        walletAddress,
+        chainId: effectiveChainId,
+      });
+      setExposure(scan.exposure);
+      setScoreBefore(scan.scoreBefore);
+      setScoreAfterAlerts(null);
+      setExpectedDelta(null);
+      setActions([]);
+      setSelectedActionIds({});
+      setAlerts([]);
+      setIntelSource(null);
 
       // Reset local live-alert tracking when starting a fresh monitor session.
       seenMonitorAlertIdsRef.current.clear();
@@ -756,8 +771,8 @@ export function App() {
             <h3>At a glance</h3>
             <p>Monitor: <strong>{monitorStatus.running ? 'Running' : 'Stopped'}</strong></p>
                         <p>Last checked: <strong>{formatLocal(monitorStatus.lastRunAt)}</strong></p>
-            <p>Critical alerts: <strong>{monitorStatus.lastCriticalCount ?? criticalAlerts}</strong></p>
-            <p>Source mode: <strong>{intelSource ?? monitorStatus.lastSource ?? '-'}</strong></p>
+            <p>Critical alerts: <strong>{monitorCriticalAlerts}</strong></p>
+            <p>Source mode: <strong>{monitorStatus.lastSource ?? intelSource ?? '-'}</strong></p>
             {monitorStatus.lastError && <p>Last error: <strong>{monitorStatus.lastError}</strong></p>}
           </section>
 

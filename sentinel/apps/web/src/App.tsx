@@ -505,7 +505,6 @@ export function App() {
 
       <section className="card">
         <h3>I found these wallet exposure alerts</h3>
-        <p className="muted">Only items relevant to your wallet are shown here.</p>
         <div className="alert-grid">
           {alerts.length === 0 ? (
             <p className="muted">No matched alerts yet. Run a scan first.</p>

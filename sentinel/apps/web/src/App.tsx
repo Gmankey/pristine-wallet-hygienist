@@ -149,20 +149,22 @@ export function App() {
     return fromMonitor;
   }, [alerts, monitorAlerts]);
 
+  const hasHighRisk = useMemo(
+    () =>
+      alerts.some((a) => a.severity === 'high' || a.severity === 'critical') ||
+      monitorAlerts.some((a) => a.severity === 'high' || a.severity === 'critical'),
+    [alerts, monitorAlerts],
+  );
+
   const pristineMessage = useMemo(() => {
-    if (!walletAddress) return "Hi, I'm Pristine. Connect a wallet and I'll start your hygiene check.";
-    if (alerts.length === 0) return "I'm watching your wallet. Run a scan and I'll tell you exactly what needs attention.";
-
-    const top = alerts
-      .slice()
-      .sort((a, b) => severityRank(b.severity) - severityRank(a.severity))[0];
-
-    if (top?.severity === 'critical') {
-      return `Yikes! I found a critical risk for ${top.protocolName ?? 'a protocol'}. I recommend revoking risky approvals now.`;
+    if (hasHighRisk) {
+      return 'Heads up — I found an urgent wallet hygiene issue. A high-risk permission or contract is exposed right now. Let’s disinfect this immediately by revoking risky approvals and avoiding the affected protocol until it’s safe.';
     }
 
-    return `I found ${alerts.length} wallet-relevant alert${alerts.length === 1 ? '' : 's'}. I'll help you fix them safely.`;
-  }, [alerts, walletAddress]);
+    return 'Hi! I’m Pristine — your personal wallet hygienist. Drop your wallet address and I’ll sniff out unsafe permissions, questionable contracts, and anything that needs disinfecting. If anything looks dirty, we’ll scrub it clean together.';
+  }, [hasHighRisk]);
+
+  const pristineImage = hasHighRisk ? '/Pristine_under%20pressure.png' : '/Pristine_hover.png';
 
   async function connectInjectedWallet() {
     setError(null);
@@ -374,13 +376,12 @@ export function App() {
         </button>
       </section>
 
-      <section className="card pristine-voice">
-        <h3>Pristine says</h3>
-        <p>{pristineMessage}</p>
-        {exposure?.approvals ? (
-          <p>I am analyzing <strong>{exposure.approvals.length}</strong> active approvals on your wallet scope.</p>
-        ) : null}
-      </section>
+      <aside className="pristine-float" aria-live="polite">
+        <img src={pristineImage} alt="Pristine assistant" className="pristine-float-image" />
+        <div className="pristine-float-bubble">
+          <p>{pristineMessage}</p>
+        </div>
+      </aside>
 
       <section className="card">
         <h3>Safety score (higher is better)</h3>
@@ -544,7 +545,7 @@ export function App() {
               <span className="hint" data-tip="Assets detected in the selected scan scope."> ⓘ</span>
             </p>
             {(exposure?.approvals?.length ?? 0) === 0 && (exposure?.protocols?.length ?? 0) === 0 ? (
-              <p className="muted">No wallet exposure loaded yet. Click <strong>Check wallet risks &amp; get fixes</strong> first.</p>
+              <p className="muted">No wallet exposure loaded yet. Click <strong>Start Monitor</strong> to run your first analysis.</p>
             ) : null}
           </section>
         </aside>

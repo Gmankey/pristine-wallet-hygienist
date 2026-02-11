@@ -12,6 +12,7 @@ body {
   max-width: 1100px;
   margin: 0 auto;
   padding: 24px;
+  padding-right: 360px;
 }
 
 .hero {
@@ -243,6 +244,10 @@ li {
 }
 
 @media (max-width: 980px) {
+  .page {
+    padding-right: 24px;
+  }
+
   .layout-main {
     grid-template-columns: 1fr;
   }
@@ -250,11 +255,67 @@ li {
   .side-card {
     position: static;
   }
+
+  .pristine-float {
+    position: static;
+    width: 100%;
+    align-items: center;
+    margin-bottom: 16px;
+    pointer-events: auto;
+  }
+
+  .pristine-float-image {
+    width: 170px;
+  }
+
+  .pristine-float-bubble {
+    width: 100%;
+  }
 }
 
-.pristine-voice {
-  border-color: #5c7cff;
+.pristine-float {
+  position: fixed;
+  right: 20px;
+  top: 110px;
+  width: 320px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.pristine-float-image {
+  width: 210px;
+  max-width: 100%;
+  height: auto;
+  animation: pristine-hover 3s ease-in-out infinite;
+}
+
+.pristine-float-bubble {
+  pointer-events: auto;
+  width: 100%;
+  border: 1px solid #5c7cff;
   background: #101a36;
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.pristine-float-bubble p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+@keyframes pristine-hover {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
 }
 
 .success-note {

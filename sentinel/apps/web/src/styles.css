@@ -249,7 +249,7 @@ li {
   grid-template-columns: 1fr 170px;
   gap: 10px;
   align-items: center;
-  margin-top: 6px;
+  margin: 6px 0 16px;
 }
 
 .pristine-float-image {

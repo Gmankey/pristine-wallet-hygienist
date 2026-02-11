@@ -9,9 +9,21 @@ body {
 }
 
 .page {
-  max-width: 1000px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 24px;
+}
+
+.hero {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.lobster {
+  width: 56px;
+  height: 56px;
 }
 
 h1, h3 {
@@ -92,6 +104,30 @@ button:disabled {
 .primary-col,
 .sidebar-col {
   min-width: 0;
+}
+
+.alert-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.alert-card {
+  border: 1px solid #3b4a79;
+  border-left-width: 6px;
+  border-radius: 10px;
+  padding: 10px;
+  background: #111a30;
+}
+
+.alert-card.critical { border-left-color: #cf3d3d; }
+.alert-card.high { border-left-color: #d8892e; }
+.alert-card.medium { border-left-color: #c6a53a; }
+.alert-card.low { border-left-color: #2f9e44; }
+
+.alert-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .side-card {

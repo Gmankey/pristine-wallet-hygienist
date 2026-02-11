@@ -7,7 +7,6 @@ type Exposure = {
   holdings?: Array<{ symbol: string }>;
 };
 
-type ThreatEvent = { id: string; severity: string; title: string; summary?: string; sourceUrl: string };
 type Alert = {
   id: string;
   protocolName?: string;
@@ -94,6 +93,13 @@ function severityRank(sev: string) {
   return 1;
 }
 
+function severityClass(sev: string) {
+  if (sev === 'critical') return 'alert-card critical';
+  if (sev === 'high') return 'alert-card high';
+  if (sev === 'medium') return 'alert-card medium';
+  return 'alert-card low';
+}
+
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
   const [chainId, setChainId] = useState(10143);
@@ -104,7 +110,6 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
 
   const [exposure, setExposure] = useState<Exposure | null>(null);
-  const [threats, setThreats] = useState<ThreatEvent[]>([]);
   const [intelSource, setIntelSource] = useState<string | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [actions, setActions] = useState<FixAction[]>([]);
@@ -122,6 +127,10 @@ export function App() {
   const selectedActions = useMemo(
     () => actions.filter((a) => selectedActionIds[a.id]),
     [actions, selectedActionIds],
+  );
+  const revokeActions = useMemo(
+    () => actions.filter((a) => a.type === 'revoke-approval'),
+    [actions],
   );
 
   const effectiveChainId = allChains ? 0 : chainId;
@@ -181,8 +190,7 @@ export function App() {
       setScoreBefore(scan.scoreBefore);
 
       const protocols = (scan.exposure.protocols ?? []).map((p) => p.name);
-      const intel = await apiPost<{ threats: ThreatEvent[]; source: string }>('/intel/poll', { protocols, demoMode });
-      setThreats(intel.threats);
+      const intel = await apiPost<{ threats: Array<unknown>; source: string }>('/intel/poll', { protocols, demoMode });
       setIntelSource(intel.source);
 
       const match = await apiPost<{ alerts: Alert[]; scoreAfterAlerts: { total: number } }>('/match', {
@@ -205,9 +213,9 @@ export function App() {
     }
   }
 
-  async function executeSelected() {
-    if (selectedActions.length === 0) {
-      setError('Select at least one action first.');
+  async function executeActions(actionsToRun: FixAction[]) {
+    if (actionsToRun.length === 0) {
+      setError('No actions available to execute.');
       return;
     }
 
@@ -216,7 +224,7 @@ export function App() {
     try {
       const result = await apiPost<ExecuteResponse>('/execute/actions', {
         walletAddress,
-        actions: selectedActions,
+        actions: actionsToRun,
       });
       setExecutionTxs(result.txs ?? []);
       setAppliedPolicies(result.localPolicies ?? []);
@@ -225,6 +233,22 @@ export function App() {
     } finally {
       setExecuting(false);
     }
+  }
+
+  async function executeSelected() {
+    if (selectedActions.length === 0) {
+      setError('Select at least one action first.');
+      return;
+    }
+    await executeActions(selectedActions);
+  }
+
+  async function revokeAllRiskyApprovals() {
+    if (revokeActions.length === 0) {
+      setError('No risky approvals found to revoke.');
+      return;
+    }
+    await executeActions(revokeActions);
   }
 
   async function refreshMonitor() {
@@ -275,9 +299,12 @@ export function App() {
 
   return (
     <div className="page">
-      <header>
-        <h1>Sentinel</h1>
-        <p>Exploit Intelligence + Wallet Auto-Defense</p>
+      <header className="hero">
+        <img src="/lobster.svg" alt="Lobster mascot" className="lobster" />
+        <div>
+          <h1>Sentinel</h1>
+          <p>Exploit Intelligence + Wallet Auto-Defense</p>
+        </div>
       </header>
 
       <section className="card controls">
@@ -319,6 +346,9 @@ export function App() {
             <a href={topAlert.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
           ) : null}
         </p>
+        <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>
+          {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
+        </button>
       </section>
 
       <section className="card">
@@ -350,40 +380,27 @@ export function App() {
       )}
 
       <section className="card">
-        <h3>Threat Feed</h3>
-        <p className="muted">Raw security reports from external sources (not yet filtered to your wallet).</p>
-        <p>Source mode: <strong>{intelSource ?? '-'}</strong></p>
-        <ul>
-          {threats.map((t) => (
-            <li key={t.id}>
-              <strong>{severityPlain(t.severity)}</strong>: {t.title}
-              {t.summary ? <div>{t.summary}</div> : null}
-              <a href={t.sourceUrl} target="_blank" rel="noreferrer">
-                Source link
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="card">
-        <h3>Matched Alerts</h3>
-        <p className="muted">Only threats that match your wallet exposure (this is what needs attention).</p>
-        <ul>
-          {alerts.map((a) => (
-            <li key={a.id}>
-              <strong>{severityPlain(a.severity)}</strong> for <strong>{a.protocolName ?? 'Protocol'}</strong> · {matchPlain(a.matchType)} ({Math.round(a.confidence * 100)}% confidence)
-              {a.threatTitle ? <div><strong>Why this matters:</strong> {a.threatTitle}</div> : null}
-              {a.threatSummary ? <div>{a.threatSummary}</div> : null}
-              <div>{a.rationale}</div>
-              {a.sourceUrl ? (
-                <div>
-                  <a href={a.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
+        <h3>Wallet Exposure Alerts</h3>
+        <p className="muted">Only items relevant to your wallet are shown here.</p>
+        <div className="alert-grid">
+          {alerts.length === 0 ? (
+            <p className="muted">No matched alerts yet. Run a scan first.</p>
+          ) : (
+            alerts.map((a) => (
+              <article key={a.id} className={severityClass(a.severity)}>
+                <div className="alert-head">
+                  <strong>{severityPlain(a.severity)}</strong>
+                  <span>{a.protocolName ?? 'Protocol'}</span>
                 </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+                <div className="muted">{matchPlain(a.matchType)} · {Math.round(a.confidence * 100)}% confidence</div>
+                {a.threatTitle ? <div><strong>{a.threatTitle}</strong></div> : null}
+                {a.threatSummary ? <div>{a.threatSummary}</div> : null}
+                <div>{a.rationale}</div>
+                {a.sourceUrl ? <a href={a.sourceUrl} target="_blank" rel="noreferrer">Read source</a> : null}
+              </article>
+            ))
+          )}
+        </div>
       </section>
 
       <section className="card">

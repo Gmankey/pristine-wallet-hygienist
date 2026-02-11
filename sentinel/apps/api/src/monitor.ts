@@ -37,6 +37,22 @@ type MonitorState = {
 const monitors = new Map<string, MonitorState>();
 const DEFAULT_ALL_CHAINS = [10143, 1, 8453, 42161];
 
+function dedupeExposure(exposure: Exposure): Exposure {
+  return {
+    ...exposure,
+    holdings: Array.from(
+      new Map(exposure.holdings.map((h) => [`${h.tokenAddress.toLowerCase()}:${h.symbol}`, h])).values(),
+    ),
+    approvals: Array.from(
+      new Map(exposure.approvals.map((a) => [`${a.tokenAddress.toLowerCase()}:${a.spender.toLowerCase()}`, a])).values(),
+    ),
+    interactions: Array.from(
+      new Map(exposure.interactions.map((i) => [`${i.txHash}:${i.counterparty.toLowerCase()}`, i])).values(),
+    ),
+    protocols: Array.from(new Map(exposure.protocols.map((p) => [p.id, p])).values()),
+  };
+}
+
 function keyFor(walletAddress: string, chainId: number) {
   return `${walletAddress.toLowerCase()}:${chainId}`;
 }
@@ -76,9 +92,7 @@ async function buildMonitorExposure(config: MonitorConfig): Promise<Exposure> {
     }
   }
 
-  aggregated.protocols = Array.from(new Map(aggregated.protocols.map((p) => [p.id, p])).values());
-
-  return aggregated;
+  return dedupeExposure(aggregated);
 }
 
 async function runCycle(state: MonitorState) {

@@ -14,6 +14,22 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 
+function dedupeExposure(exposure: Exposure): Exposure {
+  return {
+    ...exposure,
+    holdings: Array.from(
+      new Map(exposure.holdings.map((h) => [`${h.tokenAddress.toLowerCase()}:${h.symbol}`, h])).values(),
+    ),
+    approvals: Array.from(
+      new Map(exposure.approvals.map((a) => [`${a.tokenAddress.toLowerCase()}:${a.spender.toLowerCase()}`, a])).values(),
+    ),
+    interactions: Array.from(
+      new Map(exposure.interactions.map((i) => [`${i.txHash}:${i.counterparty.toLowerCase()}`, i])).values(),
+    ),
+    protocols: Array.from(new Map(exposure.protocols.map((p) => [p.id, p])).values()),
+  };
+}
+
 const scanSchema = z.object({
   walletAddress: z.string().min(10),
   chainId: z.number().int().min(0).default(10143),
@@ -118,9 +134,9 @@ app.post('/scan', async (req, res) => {
       }
     }
 
-    aggregated.protocols = Array.from(new Map(aggregated.protocols.map((p) => [p.id, p])).values());
-    const scoreBefore = computeScore(aggregated.approvals, []);
-    return res.json({ exposure: aggregated, scoreBefore, source: anyRpc ? 'rpc' : 'mock' });
+    const deduped = dedupeExposure(aggregated);
+    const scoreBefore = computeScore(deduped.approvals, []);
+    return res.json({ exposure: deduped, scoreBefore, source: anyRpc ? 'rpc' : 'mock' });
   }
 
   try {

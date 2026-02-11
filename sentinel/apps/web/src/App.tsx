@@ -119,6 +119,7 @@ export function App() {
   const [recommendedSteps, setRecommendedSteps] = useState<string[]>([]);
   const [monitorStatus, setMonitorStatus] = useState<MonitorStatus>({ running: false });
   const [monitorAlerts, setMonitorAlerts] = useState<MonitorAlert[]>([]);
+  const [monitorStarting, setMonitorStarting] = useState(false);
   const [scoreBefore, setScoreBefore] = useState<{ total: number } | null>(null);
   const [scoreAfterAlerts, setScoreAfterAlerts] = useState<{ total: number } | null>(null);
   const [expectedDelta, setExpectedDelta] = useState<number | null>(null);
@@ -221,8 +222,10 @@ export function App() {
       setActions(plan.actions);
       setExpectedDelta(plan.expectedDelta);
       setSelectedActionIds(Object.fromEntries(plan.actions.map((a) => [a.id, a.type === 'revoke-approval'])));
+      return true;
     } catch (e: any) {
       setError(e.message || String(e));
+      return false;
     } finally {
       setLoading(false);
     }
@@ -278,8 +281,12 @@ export function App() {
   }
 
   async function startBackgroundMonitor() {
+    setMonitorStarting(true);
     setError(null);
     try {
+      const scanOk = await runScanFlow();
+      if (!scanOk) return;
+
       const status = await apiPost<MonitorStatus>('/monitor/start', {
         walletAddress,
         chainId: effectiveChainId,
@@ -290,6 +297,8 @@ export function App() {
       await refreshMonitor();
     } catch (e: any) {
       setError(e.message || 'Failed to start monitor');
+    } finally {
+      setMonitorStarting(false);
     }
   }
 
@@ -346,7 +355,9 @@ export function App() {
         <button type="button" onClick={runScanFlow} disabled={loading}>
           {loading ? 'Checking wallet risks…' : 'Check wallet risks & get fixes'}
         </button>
-        <button type="button" onClick={startBackgroundMonitor}>Start Monitor</button>
+        <button type="button" onClick={startBackgroundMonitor} disabled={monitorStarting || loading}>
+          {monitorStarting ? 'Starting monitor…' : 'Start Monitor'}
+        </button>
         <button type="button" onClick={stopBackgroundMonitor}>Stop Monitor</button>
       </section>
 

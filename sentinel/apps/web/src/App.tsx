@@ -207,11 +207,13 @@ export function App() {
   );
 
   const hasHighRisk = useMemo(() => {
-    if (demoMode) return demoAlertActive;
-    return (
+    const hasDetectedRisk =
       alerts.some((a) => a.severity === 'high' || a.severity === 'critical') ||
-      monitorAlerts.some((a) => a.severity === 'high' || a.severity === 'critical')
-    );
+      monitorAlerts.some((a) => a.severity === 'high' || a.severity === 'critical');
+
+    // In demo mode we still want baseline/matched risk to drive Pristine's state.
+    // demoAlertActive adds a temporary "instant alert" emphasis on top.
+    return hasDetectedRisk || (demoMode && demoAlertActive);
   }, [alerts, monitorAlerts, demoMode, demoAlertActive]);
 
   const pristineMessage = useMemo(() => {

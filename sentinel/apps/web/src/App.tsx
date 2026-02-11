@@ -651,29 +651,53 @@ export function App() {
           Demo Mode
           <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
         </label>
-        <button type="button" onClick={connectInjectedWallet}>Connect Wallet</button>
+        <button
+          type="button"
+          onClick={connectInjectedWallet}
+          title="Connect your browser wallet (MetaMask/Rabby) and autofill your address."
+        >
+          Connect Wallet
+        </button>
         <button
           type="button"
           className={voiceAlertsEnabled ? 'state-on' : 'state-off'}
           onClick={togglePristineAlerts}
+          title="Turn Pristine sound + browser notification alerts on or off."
         >
           {voiceAlertsEnabled ? 'Pristine alerts ON' : 'Pristine alerts OFF'}
         </button>
+        <div className="monitor-control-group">
+          <button
+            type="button"
+            className={monitorStatus.running ? 'state-on' : 'state-off'}
+            onClick={toggleMonitor}
+            disabled={monitorStarting || loading}
+            title={monitorStatus.running
+              ? 'Stop background monitoring for this wallet.'
+              : 'Start background monitoring for this wallet.'}
+          >
+            {monitorStarting
+              ? 'Starting monitor…'
+              : monitorStatus.running
+                ? 'Stop Monitor'
+                : 'Start Monitor'}
+          </button>
+          <div className="monitor-last-checked">Last checked: {formatLocal(monitorStatus.lastRunAt)}</div>
+        </div>
         <button
           type="button"
-          className={monitorStatus.running ? 'state-on' : 'state-off'}
-          onClick={toggleMonitor}
-          disabled={monitorStarting || loading}
+          onClick={triggerTweetIncidentDemo}
+          title="Simulate a live exploit tweet incident so you can test alert flow."
         >
-          {monitorStarting
-            ? 'Starting monitor…'
-            : monitorStatus.running
-              ? 'Stop Monitor'
-              : 'Start Monitor'}
+          Demo: exploit tweet alert
         </button>
-        <div className="monitor-last-checked">Last checked: {formatLocal(monitorStatus.lastRunAt)}</div>
-        <button type="button" onClick={triggerTweetIncidentDemo}>Demo: exploit tweet alert</button>
-        <button type="button" onClick={triggerRiskyTxDemo}>Demo: risky transaction alert</button>
+        <button
+          type="button"
+          onClick={triggerRiskyTxDemo}
+          title="Simulate a risky approval transaction alert for testing."
+        >
+          Demo: risky transaction alert
+        </button>
       </section>
 
       {error && <section className="card error">{error}</section>}

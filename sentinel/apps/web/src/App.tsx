@@ -216,10 +216,14 @@ export function App() {
   );
 
   const hasHighRisk = useMemo(() => {
+    // Keep Pristine in urgent mode while an incident is active,
+    // even after the short "instant alert" pulse expires.
+    if (activeIncident) return true;
+
     // Pristine's urgent mode should reflect live monitor incidents, not baseline scan matches.
     const hasLiveMonitorRisk = monitorAlerts.some((a) => a.severity === 'high' || a.severity === 'critical');
     return hasLiveMonitorRisk || (demoMode && demoAlertActive);
-  }, [monitorAlerts, demoMode, demoAlertActive]);
+  }, [activeIncident, monitorAlerts, demoMode, demoAlertActive]);
 
   const pristineMessage = useMemo(() => {
     if (hasHighRisk) {

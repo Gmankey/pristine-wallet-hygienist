@@ -88,6 +88,41 @@ app.post('/scan', async (req, res) => {
   const parsed = scanSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
+  const allChains = [10143, 1, 8453, 42161];
+
+  if (parsed.data.chainId === 0) {
+    const aggregated: Exposure = {
+      walletAddress: parsed.data.walletAddress,
+      chainId: 0,
+      holdings: [],
+      approvals: [],
+      interactions: [],
+      protocols: [],
+    };
+
+    let anyRpc = false;
+    for (const cid of allChains) {
+      try {
+        const e = await buildExposure(parsed.data.walletAddress, cid);
+        anyRpc = true;
+        aggregated.holdings.push(...e.holdings);
+        aggregated.approvals.push(...e.approvals);
+        aggregated.interactions.push(...e.interactions);
+        aggregated.protocols.push(...e.protocols);
+      } catch {
+        const e = buildMockExposure(parsed.data.walletAddress, cid);
+        aggregated.holdings.push(...e.holdings);
+        aggregated.approvals.push(...e.approvals);
+        aggregated.interactions.push(...e.interactions);
+        aggregated.protocols.push(...e.protocols);
+      }
+    }
+
+    aggregated.protocols = Array.from(new Map(aggregated.protocols.map((p) => [p.id, p])).values());
+    const scoreBefore = computeScore(aggregated.approvals, []);
+    return res.json({ exposure: aggregated, scoreBefore, source: anyRpc ? 'rpc' : 'mock' });
+  }
+
   try {
     const exposure = await buildExposure(parsed.data.walletAddress, parsed.data.chainId);
     const scoreBefore = computeScore(exposure.approvals, []);

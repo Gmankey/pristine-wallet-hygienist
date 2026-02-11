@@ -157,11 +157,7 @@ function actionDescription(a: FixAction) {
   return 'No wallet change needed right now — just keep an eye on this.';
 }
 
-function actionWhen(a: FixAction) {
-  if (a.urgency === 'now') return 'Do this now';
-  if (a.urgency === 'today') return 'Do this today';
-  return 'Monitor for updates';
-}
+// (urgency copy removed from action cards by design)
 
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
@@ -675,6 +671,7 @@ export function App() {
               ? 'Stop Monitor'
               : 'Start Monitor'}
         </button>
+        <div className="monitor-last-checked">Last checked: {formatLocal(monitorStatus.lastRunAt)}</div>
         <button type="button" onClick={triggerTweetIncidentDemo}>Demo: exploit tweet alert</button>
         <button type="button" onClick={triggerRiskyTxDemo}>Demo: risky transaction alert</button>
       </section>
@@ -714,6 +711,7 @@ export function App() {
 
       <section className="card">
         <h3>I found these wallet exposure alerts</h3>
+        <p className="alerts-meta">Critical alerts: <strong>{monitorCriticalAlerts}</strong></p>
         <div className="alert-grid">
           {sortedAlerts.length === 0 ? (
             <p className="muted">No matched alerts yet. Run a scan first.</p>
@@ -753,7 +751,6 @@ export function App() {
                 <span>
                   <strong>{actionTitle(a)}</strong>
                   <div>{actionDescription(a)}</div>
-                  <div>When: {actionWhen(a)}</div>
                 </span>
               </label>
             </li>
@@ -813,15 +810,6 @@ export function App() {
         </div>
 
         <aside className="sidebar-col">
-          <section className="card side-card">
-            <h3>At a glance</h3>
-            <p>Monitor: <strong>{monitorStatus.running ? 'Running' : 'Stopped'}</strong></p>
-                        <p>Last checked: <strong>{formatLocal(monitorStatus.lastRunAt)}</strong></p>
-            <p>Critical alerts: <strong>{monitorCriticalAlerts}</strong></p>
-            <p>Source mode: <strong>{monitorStatus.lastSource ?? intelSource ?? '-'}</strong></p>
-            {monitorStatus.lastError && <p>Last error: <strong>{monitorStatus.lastError}</strong></p>}
-          </section>
-
           <section className="card side-card">
             <h3>Exposure summary</h3>
             <p>

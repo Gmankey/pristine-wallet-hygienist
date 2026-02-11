@@ -59,6 +59,19 @@ p {
   align-items: end;
 }
 
+.monitor-last-checked {
+  font-size: 11px;
+  opacity: 0.7;
+  align-self: center;
+}
+
+.alerts-meta {
+  font-size: 13px;
+  opacity: 0.85;
+  margin-top: -2px;
+  margin-bottom: 10px;
+}
+
 label {
   display: flex;
   flex-direction: column;

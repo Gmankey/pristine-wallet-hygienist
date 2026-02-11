@@ -184,13 +184,41 @@ export function App() {
   const [alertModeActive, setAlertModeActive] = useState(false);
   const [demoAlertActive, setDemoAlertActive] = useState(false);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
-  const [activeIncident, setActiveIncident] = useState<{ title: string; message: string; sourceUrl?: string } | null>(null);
+  const [incidentHistory, setIncidentHistory] = useState<Array<{
+    id: string;
+    title: string;
+    message: string;
+    sourceUrl?: string;
+    resolved: boolean;
+    createdAt: string;
+  }>>([]);
+  const [incidentViewIndex, setIncidentViewIndex] = useState(0);
 
   const seenMonitorAlertIdsRef = useRef(new Set<string>());
   const seenDemoEventIdsRef = useRef(new Set<string>());
   const lastDemoPollAtRef = useRef<string>('');
   const alertTimerRef = useRef<number | null>(null);
   const alertAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const openIncidents = useMemo(
+    () => incidentHistory.filter((incident) => !incident.resolved),
+    [incidentHistory],
+  );
+  const activeIncident = openIncidents[incidentViewIndex] ?? null;
+
+  function addIncident(incident: { id: string; title: string; message: string; sourceUrl?: string }) {
+    setIncidentHistory((prev) => {
+      const withoutDuplicate = prev.filter((x) => x.id !== incident.id);
+      return [{ ...incident, resolved: false, createdAt: new Date().toISOString() }, ...withoutDuplicate];
+    });
+    setIncidentViewIndex(0);
+  }
+
+  function resolveActiveIncident() {
+    if (!activeIncident) return;
+    setIncidentHistory((prev) => prev.map((x) => (x.id === activeIncident.id ? { ...x, resolved: true } : x)));
+    setIncidentViewIndex(0);
+  }
 
   const criticalAlerts = useMemo(() => alerts.filter((a) => a.severity === 'critical').length, [alerts]);
   const monitorCriticalAlerts = useMemo(
@@ -241,14 +269,13 @@ export function App() {
   );
 
   const hasHighRisk = useMemo(() => {
-    // Keep Pristine in urgent mode while an incident is active,
-    // even after the short "instant alert" pulse expires.
-    if (activeIncident) return true;
+    // Keep Pristine in urgent mode while at least one incident remains unresolved.
+    if (openIncidents.length > 0) return true;
 
     // Pristine's urgent mode should reflect live monitor incidents, not baseline scan matches.
     const hasLiveMonitorRisk = monitorAlerts.some((a) => a.severity === 'high' || a.severity === 'critical');
     return hasLiveMonitorRisk || (demoMode && demoAlertActive);
-  }, [activeIncident, monitorAlerts, demoMode, demoAlertActive]);
+  }, [openIncidents.length, monitorAlerts, demoMode, demoAlertActive]);
 
   const pristineMessage = useMemo(() => {
     if (hasHighRisk) {
@@ -430,7 +457,7 @@ export function App() {
           message: ev.message,
           sourceUrl: ev.sourceUrl,
         }, ...prev]);
-        setActiveIncident({ title: ev.title, message: ev.message, sourceUrl: ev.sourceUrl });
+        addIncident({ id: ev.id, title: ev.title, message: ev.message, sourceUrl: ev.sourceUrl });
         triggerPristineAlert('⚠️ Pristine instant alert', ev.title);
       }
 
@@ -457,7 +484,8 @@ export function App() {
           message: result.event!.message,
           sourceUrl: result.event!.sourceUrl,
         }, ...prev]);
-        setActiveIncident({
+        addIncident({
+          id: result.event.id,
           title: result.event.title,
           message: result.event.message,
           sourceUrl: result.event.sourceUrl,
@@ -532,7 +560,8 @@ export function App() {
           message: result.event!.message,
           sourceUrl: result.event!.sourceUrl,
         }, ...prev]);
-        setActiveIncident({
+        addIncident({
+          id: result.event.id,
           title: result.event.title,
           message: result.event.message,
           sourceUrl: result.event.sourceUrl,
@@ -596,7 +625,8 @@ export function App() {
       setSelectedActionIds({});
       setAlerts([]);
       setIntelSource(null);
-      setActiveIncident(null);
+      setIncidentHistory([]);
+      setIncidentViewIndex(0);
 
       // Reset local live-alert tracking when starting a fresh monitor session.
       seenMonitorAlertIdsRef.current.clear();
@@ -629,7 +659,8 @@ export function App() {
       await apiPost('/monitor/stop', { walletAddress, chainId: effectiveChainId });
       setMonitorStatus({ running: false });
       setMonitorAlerts([]);
-      setActiveIncident(null);
+      setIncidentHistory([]);
+      setIncidentViewIndex(0);
       seenMonitorAlertIdsRef.current.clear();
       seenDemoEventIdsRef.current.clear();
       lastDemoPollAtRef.current = '';
@@ -652,6 +683,16 @@ export function App() {
   useEffect(() => {
     setShowAllAlerts(false);
   }, [walletAddress]);
+
+  useEffect(() => {
+    if (openIncidents.length === 0 && incidentViewIndex !== 0) {
+      setIncidentViewIndex(0);
+      return;
+    }
+    if (incidentViewIndex > openIncidents.length - 1) {
+      setIncidentViewIndex(Math.max(0, openIncidents.length - 1));
+    }
+  }, [openIncidents.length, incidentViewIndex]);
 
   useEffect(() => {
     const seen = seenMonitorAlertIdsRef.current;
@@ -709,9 +750,43 @@ export function App() {
                   <span className="muted-inline">Source: wallet transaction</span>
                 )}
               </p>
-              <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>
-                {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
-              </button>
+
+              {openIncidents.length > 1 ? (
+                <div className="incident-nav">
+                  <button
+                    type="button"
+                    className="inline-link-btn"
+                    onClick={() => setIncidentViewIndex((v) => Math.min(openIncidents.length - 1, v + 1))}
+                    disabled={incidentViewIndex >= openIncidents.length - 1}
+                  >
+                    ← Older
+                  </button>
+                  <span>{incidentViewIndex + 1} / {openIncidents.length}</span>
+                  <button
+                    type="button"
+                    className="inline-link-btn"
+                    onClick={() => setIncidentViewIndex((v) => Math.max(0, v - 1))}
+                    disabled={incidentViewIndex <= 0}
+                  >
+                    Newer →
+                  </button>
+                </div>
+              ) : null}
+
+              <div className="incident-actions">
+                <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>
+                  {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
+                </button>
+                <button
+                  type="button"
+                  className="state-off"
+                  onClick={resolveActiveIncident}
+                  disabled={!activeIncident}
+                  title="Mark this alert as resolved."
+                >
+                  Mark resolved
+                </button>
+              </div>
             </>
           ) : (
             <>

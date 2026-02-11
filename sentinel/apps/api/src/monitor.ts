@@ -57,7 +57,7 @@ async function buildMonitorExposure(config: MonitorConfig): Promise<Exposure> {
     holdings: [],
     approvals: [],
     interactions: [],
-    protocols: protocolCatalog,
+    protocols: [...protocolCatalog],
   };
 
   for (const cid of DEFAULT_ALL_CHAINS) {
@@ -75,6 +75,8 @@ async function buildMonitorExposure(config: MonitorConfig): Promise<Exposure> {
       aggregated.protocols.push(...e.protocols);
     }
   }
+
+  aggregated.protocols = Array.from(new Map(aggregated.protocols.map((p) => [p.id, p])).values());
 
   return aggregated;
 }

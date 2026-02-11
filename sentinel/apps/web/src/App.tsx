@@ -32,11 +32,7 @@ type ExecuteResponse = {
   localPolicies?: Array<{ actionId: string; protocol: string; policy: string; status: string }>;
 };
 
-type DemoSeed = {
-  walletAddress: string;
-  chainId: number;
-  recommendedSteps: string[];
-};
+// Demo seed UI removed.
 
 type MonitorStatus = {
   running: boolean;
@@ -102,8 +98,6 @@ function severityClass(sev: string) {
 
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
-  const [chainId, setChainId] = useState(10143);
-  const [allChains, setAllChains] = useState(false);
   const [demoMode, setDemoMode] = useState(true);
   const [loading, setLoading] = useState(false);
   const [executing, setExecuting] = useState(false);
@@ -134,7 +128,7 @@ export function App() {
     [actions],
   );
 
-  const effectiveChainId = allChains ? 0 : chainId;
+  const effectiveChainId = 0;
   const currentScore = scoreAfterAlerts?.total ?? monitorStatus.lastScore ?? scoreBefore?.total ?? null;
   const projectedScore = currentScore !== null && expectedDelta !== null ? Math.min(100, currentScore + expectedDelta) : null;
   const topAlert = useMemo<{ severity: string; title: string; sourceUrl?: string } | undefined>(() => {
@@ -180,20 +174,6 @@ export function App() {
       setError(e.message || 'Wallet connection failed');
     }
   }
-
-  async function loadDemoSeed() {
-    setError(null);
-    try {
-      const seed = await apiGet<DemoSeed>('/demo/seed');
-      setWalletAddress(seed.walletAddress);
-      setChainId(seed.chainId);
-      setRecommendedSteps(seed.recommendedSteps);
-      setDemoMode(true);
-    } catch (e: any) {
-      setError(e.message || 'Failed to load demo seed');
-    }
-  }
-
   async function runScanFlow() {
     setLoading(true);
     setError(null);
@@ -364,20 +344,9 @@ export function App() {
           <input value={walletAddress} onChange={(e) => setWalletAddress(e.target.value)} />
         </label>
         <label className="toggle">
-          All chains
-          <input type="checkbox" checked={allChains} onChange={(e) => setAllChains(e.target.checked)} />
-        </label>
-        {!allChains && (
-          <label>
-            Chain ID <span className="hint" data-tip="Monitor one chain only. Example: 10143 = Monad.">ⓘ</span>
-            <input type="number" value={chainId} onChange={(e) => setChainId(Number(e.target.value))} />
-          </label>
-        )}
-        <label className="toggle">
           Demo Mode
           <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
         </label>
-        <button type="button" onClick={loadDemoSeed}>Load Demo Seed</button>
         <button type="button" onClick={connectInjectedWallet}>Connect Wallet</button>
         <button type="button" onClick={startBackgroundMonitor} disabled={monitorStarting || loading}>
           {monitorStarting ? 'Starting monitor…' : 'Start Monitor'}
@@ -526,8 +495,7 @@ export function App() {
           <section className="card side-card">
             <h3>At a glance</h3>
             <p>Monitor: <strong>{monitorStatus.running ? 'Running' : 'Stopped'}</strong></p>
-            <p>Scope: <strong>{allChains ? 'All configured chains' : `Chain ${chainId}`}</strong></p>
-            <p>Last checked: <strong>{formatLocal(monitorStatus.lastRunAt)}</strong></p>
+                        <p>Last checked: <strong>{formatLocal(monitorStatus.lastRunAt)}</strong></p>
             <p>Critical alerts: <strong>{monitorStatus.lastCriticalCount ?? criticalAlerts}</strong></p>
             <p>Source mode: <strong>{intelSource ?? monitorStatus.lastSource ?? '-'}</strong></p>
             {monitorStatus.lastError && <p>Last error: <strong>{monitorStatus.lastError}</strong></p>}

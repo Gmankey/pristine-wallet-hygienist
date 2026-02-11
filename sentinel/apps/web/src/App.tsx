@@ -362,7 +362,7 @@ export function App() {
 
       {error && <section className="card error">{error}</section>}
 
-      <aside className="pristine-float" aria-live="polite">
+      <section className="card pristine-hero" aria-live="polite">
         <div className={`pristine-float-bubble ${hasHighRisk ? 'pristine-float-bubble-alert' : 'pristine-float-bubble-greeting'}`}>
           {hasHighRisk ? (
             <>
@@ -386,7 +386,7 @@ export function App() {
           )}
         </div>
         <img src={pristineImage} alt="Pristine assistant" className="pristine-float-image" />
-      </aside>
+      </section>
 
       <section className="card">
         <h3>Safety score (higher is better)</h3>

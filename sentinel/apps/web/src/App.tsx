@@ -321,53 +321,23 @@ export function App() {
         </p>
       </section>
 
-      <section className="grid">
-        <div className="card">
-          <h3>At a glance</h3>
-          <p>Monitor: <strong>{monitorStatus.running ? 'Running' : 'Stopped'}</strong></p>
-          <p>Scope: <strong>{allChains ? 'All configured chains' : `Chain ${chainId}`}</strong></p>
-          <p>Last checked: <strong>{formatLocal(monitorStatus.lastRunAt)}</strong></p>
-          <p>Critical alerts: <strong>{monitorStatus.lastCriticalCount ?? criticalAlerts}</strong></p>
-          <p>Source mode: <strong>{intelSource ?? monitorStatus.lastSource ?? '-'}</strong></p>
-          {monitorStatus.lastError && <p>Last error: <strong>{monitorStatus.lastError}</strong></p>}
-          <button type="button" onClick={refreshMonitor}>Refresh</button>
-        </div>
-
-        <div className="card">
-          <h3>Safety score (higher is better)</h3>
-          <div className="score-bar" aria-label="Safety score bar">
-            <div className="score-marker current" style={{ left: `${Math.max(0, Math.min(100, currentScore ?? 0))}%` }}>
-              <span>Now {currentScore !== null ? currentScore.toFixed(1) : '-'}</span>
-            </div>
-            {projectedScore !== null ? (
-              <div className="score-marker projected" style={{ left: `${Math.max(0, Math.min(100, projectedScore))}%` }}>
-                <span>After fixes {projectedScore.toFixed(1)}</span>
-              </div>
-            ) : null}
-          </div>
-          <p className="score-legend">Red = unsafe, Green = safer</p>
-        </div>
-      </section>
-
       <section className="card">
-        <h3>Exposure summary</h3>
-        <p>
-          Approvals: <strong>{exposure?.approvals?.length ?? 0}</strong>
-          <span className="hint" data-tip="Token permissions your wallet has granted to contracts. More active approvals = larger attack surface."> ⓘ</span>
-        </p>
-        <p>
-          Protocols used: <strong>{exposure?.protocols?.length ?? 0}</strong>
-          <span className="hint" data-tip="Projects your wallet is exposed to via approvals or interactions."> ⓘ</span>
-        </p>
-        <p>
-          Holdings tracked: <strong>{exposure?.holdings?.length ?? 0}</strong>
-          <span className="hint" data-tip="Assets detected in the selected scan scope."> ⓘ</span>
-        </p>
-        {(exposure?.approvals?.length ?? 0) === 0 && (exposure?.protocols?.length ?? 0) === 0 ? (
-          <p className="muted">No wallet exposure loaded yet. Click <strong>Scan + Match + Plan</strong> first.</p>
-        ) : null}
+        <h3>Safety score (higher is better)</h3>
+        <div className="score-bar" aria-label="Safety score bar">
+          <div className="score-marker current" style={{ left: `${Math.max(0, Math.min(100, currentScore ?? 0))}%` }}>
+            <span>Now {currentScore !== null ? currentScore.toFixed(1) : '-'}</span>
+          </div>
+          {projectedScore !== null ? (
+            <div className="score-marker projected" style={{ left: `${Math.max(0, Math.min(100, projectedScore))}%` }}>
+              <span>After fixes {projectedScore.toFixed(1)}</span>
+            </div>
+          ) : null}
+        </div>
+        <p className="score-legend">Red = unsafe, Green = safer</p>
       </section>
 
+      <section className="layout-main">
+        <div className="primary-col">
       {recommendedSteps.length > 0 && (
         <section className="card">
           <h3>Demo Steps</h3>
@@ -381,6 +351,7 @@ export function App() {
 
       <section className="card">
         <h3>Threat Feed</h3>
+        <p className="muted">Raw security reports from external sources (not yet filtered to your wallet).</p>
         <p>Source mode: <strong>{intelSource ?? '-'}</strong></p>
         <ul>
           {threats.map((t) => (
@@ -397,6 +368,7 @@ export function App() {
 
       <section className="card">
         <h3>Matched Alerts</h3>
+        <p className="muted">Only threats that match your wallet exposure (this is what needs attention).</p>
         <ul>
           {alerts.map((a) => (
             <li key={a.id}>
@@ -491,6 +463,40 @@ export function App() {
             ))}
           </ul>
         )}
+      </section>
+        </div>
+
+        <aside className="sidebar-col">
+          <section className="card side-card">
+            <h3>At a glance</h3>
+            <p>Monitor: <strong>{monitorStatus.running ? 'Running' : 'Stopped'}</strong></p>
+            <p>Scope: <strong>{allChains ? 'All configured chains' : `Chain ${chainId}`}</strong></p>
+            <p>Last checked: <strong>{formatLocal(monitorStatus.lastRunAt)}</strong></p>
+            <p>Critical alerts: <strong>{monitorStatus.lastCriticalCount ?? criticalAlerts}</strong></p>
+            <p>Source mode: <strong>{intelSource ?? monitorStatus.lastSource ?? '-'}</strong></p>
+            {monitorStatus.lastError && <p>Last error: <strong>{monitorStatus.lastError}</strong></p>}
+            <button type="button" onClick={refreshMonitor}>Refresh</button>
+          </section>
+
+          <section className="card side-card">
+            <h3>Exposure summary</h3>
+            <p>
+              Approvals: <strong>{exposure?.approvals?.length ?? 0}</strong>
+              <span className="hint" data-tip="Token permissions your wallet has granted to contracts. More active approvals = larger attack surface."> ⓘ</span>
+            </p>
+            <p>
+              Protocols used: <strong>{exposure?.protocols?.length ?? 0}</strong>
+              <span className="hint" data-tip="Projects your wallet is exposed to via approvals or interactions."> ⓘ</span>
+            </p>
+            <p>
+              Holdings tracked: <strong>{exposure?.holdings?.length ?? 0}</strong>
+              <span className="hint" data-tip="Assets detected in the selected scan scope."> ⓘ</span>
+            </p>
+            {(exposure?.approvals?.length ?? 0) === 0 && (exposure?.protocols?.length ?? 0) === 0 ? (
+              <p className="muted">No wallet exposure loaded yet. Click <strong>Scan + Match + Plan</strong> first.</p>
+            ) : null}
+          </section>
+        </aside>
       </section>
     </div>
   );

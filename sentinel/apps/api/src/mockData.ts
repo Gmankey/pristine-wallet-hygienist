@@ -13,7 +13,7 @@ export function buildMockExposure(walletAddress: string, chainId: number): Expos
       {
         tokenAddress: '0xtokenaaaa',
         tokenSymbol: 'PRA',
-        spender: '0x1111111111111111111111111111111111111111',
+        spender: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
         allowanceRaw: '115792089237316195423570985008687907853269984665640564039457584007913129639935',
         isUnlimited: true,
         lastUsedAt: undefined,
@@ -21,7 +21,7 @@ export function buildMockExposure(walletAddress: string, chainId: number): Expos
       {
         tokenAddress: '0xtokenbbbb',
         tokenSymbol: 'YLD',
-        spender: '0x2222222222222222222222222222222222222222',
+        spender: '0x341e94069f53234fE6DabeF707aD424830525715',
         allowanceRaw: '500000000000000000000',
         isUnlimited: false,
         lastUsedAt: new Date(Date.now() - 86400_000 * 18).toISOString(),
@@ -29,12 +29,12 @@ export function buildMockExposure(walletAddress: string, chainId: number): Expos
     ],
     interactions: [
       {
-        counterparty: '0x1111111111111111111111111111111111111111',
+        counterparty: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
         txHash: '0xabc123',
         timestamp: new Date(Date.now() - 3600_000 * 10).toISOString(),
       },
       {
-        counterparty: '0x2222222222222222222222222222222222222222',
+        counterparty: '0x341e94069f53234fE6DabeF707aD424830525715',
         txHash: '0xdef456',
         timestamp: new Date(Date.now() - 3600_000 * 40).toISOString(),
       },

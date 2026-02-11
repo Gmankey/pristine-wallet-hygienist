@@ -350,7 +350,7 @@ export function App() {
 
       <section className="card">
         <h3>Fix Plan</h3>
-        <p><strong>Important:</strong> "Temporarily stop using" means do not make new transactions with that protocol for now. It does <em>not</em> revoke approvals unless you select a revoke action, and it does <em>not</em> block your wallet in other apps.</p>
+        <p><strong>Important:</strong> Only <em>Revoke approval</em> actions change wallet permissions on-chain. <em>Watch only</em> is just a reminder and does not change your wallet.</p>
         <ul>
           {actions.map((a) => (
             <li key={a.id}>

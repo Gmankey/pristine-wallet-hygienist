@@ -69,13 +69,13 @@ export function buildFixPlan(alerts: Alert[]): { actions: FixAction[]; expectedD
       }
     } else {
       actions.push({
-        id: `action-pause-${alert.id}`,
-        type: 'pause-protocol',
+        id: `action-watch-${alert.id}`,
+        type: 'watch-only',
         targetProtocol: alert.protocolName,
-        priority: alert.severity === 'critical' ? 1 : 3,
-        reason: `Temporarily stop using ${alert.protocolName ?? 'this protocol'} until the security update is clearer. This does not revoke approvals by itself.`,
-        urgency: alert.severity === 'critical' ? 'now' : 'today',
-        expectedRiskReduction: alert.severity === 'critical' ? 12 : 6,
+        priority: 4,
+        reason: `No active approvals found to revoke for ${alert.protocolName ?? 'this protocol'}. Keep monitoring and avoid new approvals until updates are clear.`,
+        urgency: 'monitor',
+        expectedRiskReduction: 2,
       });
     }
   }

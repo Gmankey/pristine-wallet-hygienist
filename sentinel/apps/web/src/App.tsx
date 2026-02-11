@@ -148,6 +148,21 @@ export function App() {
     return fromMonitor;
   }, [alerts, monitorAlerts]);
 
+  const pristineMessage = useMemo(() => {
+    if (!walletAddress) return "Hi, I'm Pristine. Connect a wallet and I'll start your hygiene check.";
+    if (alerts.length === 0) return "I'm watching your wallet. Run a scan and I'll tell you exactly what needs attention.";
+
+    const top = alerts
+      .slice()
+      .sort((a, b) => severityRank(b.severity) - severityRank(a.severity))[0];
+
+    if (top?.severity === 'critical') {
+      return `Yikes! I found a critical risk for ${top.protocolName ?? 'a protocol'}. I recommend revoking risky approvals now.`;
+    }
+
+    return `I found ${alerts.length} wallet-relevant alert${alerts.length === 1 ? '' : 's'}. I'll help you fix them safely.`;
+  }, [alerts, walletAddress]);
+
   async function connectInjectedWallet() {
     setError(null);
     if (!window.ethereum) {
@@ -302,8 +317,8 @@ export function App() {
       <header className="hero">
         <img src="/lobster.svg" alt="Lobster mascot" className="lobster" />
         <div>
-          <h1>Sentinel</h1>
-          <p>Exploit Intelligence + Wallet Auto-Defense</p>
+          <h1>My Wallet Hygiene</h1>
+          <p>Pristine — your wallet hygiene AI assistant</p>
         </div>
       </header>
 
@@ -338,9 +353,9 @@ export function App() {
       {error && <section className="card error">{error}</section>}
 
       <section className={`card priority ${topAlert?.severity === 'critical' ? 'priority-critical' : topAlert ? 'priority-watch' : 'priority-safe'}`}>
-        <h3>{topAlert?.severity === 'critical' ? '⚠️ Action needed now' : topAlert ? 'Heads up' : '✅ No urgent risk detected'}</h3>
+        <h3>{topAlert?.severity === 'critical' ? '⚠️ I found something urgent' : topAlert ? 'I found something to review' : '✅ I\'m not seeing urgent risk right now'}</h3>
         <p>
-          {topAlert ? topAlert.title : 'No critical alerts right now. Monitoring is active.'}
+          {topAlert ? topAlert.title : 'No critical alerts right now. I\'ll keep watching.'}
           {' '}
           {topAlert?.sourceUrl ? (
             <a href={topAlert.sourceUrl} target="_blank" rel="noreferrer">Read source</a>
@@ -349,6 +364,14 @@ export function App() {
         <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>
           {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
         </button>
+      </section>
+
+      <section className="card pristine-voice">
+        <h3>Pristine says</h3>
+        <p>{pristineMessage}</p>
+        {exposure?.approvals ? (
+          <p>I am analyzing <strong>{exposure.approvals.length}</strong> active approvals on your wallet scope.</p>
+        ) : null}
       </section>
 
       <section className="card">
@@ -364,6 +387,9 @@ export function App() {
           ) : null}
         </div>
         <p className="score-legend">Red = unsafe, Green = safer</p>
+        {currentScore !== null && projectedScore !== null && projectedScore > currentScore ? (
+          <p className="success-note">Yay! If you apply these fixes, your score can improve from {currentScore.toFixed(1)} to {projectedScore.toFixed(1)}.</p>
+        ) : null}
       </section>
 
       <section className="layout-main">
@@ -380,7 +406,7 @@ export function App() {
       )}
 
       <section className="card">
-        <h3>Wallet Exposure Alerts</h3>
+        <h3>I found these wallet exposure alerts</h3>
         <p className="muted">Only items relevant to your wallet are shown here.</p>
         <div className="alert-grid">
           {alerts.length === 0 ? (
@@ -404,7 +430,7 @@ export function App() {
       </section>
 
       <section className="card">
-        <h3>Fix Plan</h3>
+        <h3>My recommended fixes</h3>
         <p><strong>Important:</strong> Only <em>Revoke approval</em> actions change wallet permissions on-chain. <em>Watch only</em> is just a reminder and does not change your wallet.</p>
         <ul>
           {actions.map((a) => (
@@ -436,7 +462,7 @@ export function App() {
       </section>
 
       <section className="card">
-        <h3>Execution Preview</h3>
+        <h3>What I will execute</h3>
         {executionTxs.length === 0 ? (
           <p>No revoke transactions generated yet.</p>
         ) : (
@@ -464,7 +490,7 @@ export function App() {
       </section>
 
       <section className="card">
-        <h3>Proactive Alerts (from monitor)</h3>
+        <h3>What I have been monitoring</h3>
         {monitorAlerts.length === 0 ? (
           <p>No monitor alerts yet. Start Monitor and wait for first cycle.</p>
         ) : (

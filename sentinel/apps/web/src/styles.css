@@ -230,8 +230,8 @@ li {
   padding: 8px;
   border-radius: 8px;
   border: 1px solid #3b4a79;
-  background: rgba(10, 16, 31, 1);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  background: #0a1020;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
   color: #f6f7fb;
   font-size: 12px;
   line-height: 1.35;
@@ -250,4 +250,14 @@ li {
   .side-card {
     position: static;
   }
+}
+
+.pristine-voice {
+  border-color: #5c7cff;
+  background: #101a36;
+}
+
+.success-note {
+  color: #8df3b3;
+  font-weight: 600;
 }

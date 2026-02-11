@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiGet, apiPost } from './api.js';
 
 type Exposure = {
@@ -117,6 +117,12 @@ export function App() {
   const [scoreBefore, setScoreBefore] = useState<{ total: number } | null>(null);
   const [scoreAfterAlerts, setScoreAfterAlerts] = useState<{ total: number } | null>(null);
   const [expectedDelta, setExpectedDelta] = useState<number | null>(null);
+  const [voiceAlertsEnabled, setVoiceAlertsEnabled] = useState(false);
+  const [alertModeActive, setAlertModeActive] = useState(false);
+
+  const seenMonitorAlertIdsRef = useRef(new Set<string>());
+  const alertTimerRef = useRef<number | null>(null);
+  const alertAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const criticalAlerts = useMemo(() => alerts.filter((a) => a.severity === 'critical').length, [alerts]);
   const selectedActions = useMemo(
@@ -158,7 +164,51 @@ export function App() {
     return 'Hi! I’m Pristine — your personal wallet hygienist. Drop your wallet address and I’ll sniff out unsafe permissions, questionable contracts, and anything that needs disinfecting. If anything looks dirty, we’ll scrub it clean together.';
   }, [hasHighRisk]);
 
-  const pristineImage = hasHighRisk ? '/Pristine_under%20pressure.png' : '/Pristine_hover.png';
+  const pristineImage = alertModeActive
+    ? '/Pristine_alert.png'
+    : hasHighRisk
+      ? '/Pristine_under%20pressure.png'
+      : '/Pristine_hover.png';
+
+  function triggerPristineAlert(title: string, body: string) {
+    setAlertModeActive(true);
+    if (alertTimerRef.current) window.clearTimeout(alertTimerRef.current);
+    alertTimerRef.current = window.setTimeout(() => setAlertModeActive(false), 20000);
+
+    if (voiceAlertsEnabled) {
+      const audio = alertAudioRef.current ?? new Audio('/hey_listen.mp3');
+      alertAudioRef.current = audio;
+      audio.currentTime = 0;
+      void audio.play().catch(() => {
+        // browser may block autoplay until user gesture
+      });
+    }
+
+    if (typeof Notification !== 'undefined') {
+      if (Notification.permission === 'granted') {
+        new Notification(title, { body });
+      } else if (Notification.permission === 'default') {
+        void Notification.requestPermission().then((permission) => {
+          if (permission === 'granted') new Notification(title, { body });
+        });
+      }
+    }
+  }
+
+  function enablePristineAlerts() {
+    setVoiceAlertsEnabled(true);
+
+    const audio = alertAudioRef.current ?? new Audio('/hey_listen.mp3');
+    alertAudioRef.current = audio;
+    audio.currentTime = 0;
+    void audio.play().catch(() => {
+      // browser may block autoplay until user gesture
+    });
+
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      void Notification.requestPermission();
+    }
+  }
 
   async function connectInjectedWallet() {
     setError(null);
@@ -303,6 +353,23 @@ export function App() {
     return () => clearInterval(timer);
   }, [monitorStatus.running, walletAddress, effectiveChainId]);
 
+  useEffect(() => {
+    const seen = seenMonitorAlertIdsRef.current;
+    const newestRisk = monitorAlerts.find(
+      (a) => !seen.has(a.id) && (a.severity === 'high' || a.severity === 'critical'),
+    );
+
+    for (const a of monitorAlerts) seen.add(a.id);
+
+    if (newestRisk) {
+      triggerPristineAlert('⚠️ Pristine: risky Monad activity detected', newestRisk.title);
+    }
+  }, [monitorAlerts]);
+
+  useEffect(() => () => {
+    if (alertTimerRef.current) window.clearTimeout(alertTimerRef.current);
+  }, []);
+
   return (
     <div className="page">
       <header className="hero">
@@ -348,6 +415,9 @@ export function App() {
           <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
         </label>
         <button type="button" onClick={connectInjectedWallet}>Connect Wallet</button>
+        <button type="button" onClick={enablePristineAlerts}>
+          {voiceAlertsEnabled ? 'Pristine alerts enabled' : 'Enable Pristine alerts'}
+        </button>
         <button type="button" onClick={startBackgroundMonitor} disabled={monitorStarting || loading}>
           {monitorStarting ? 'Starting monitor…' : 'Start Monitor'}
         </button>

@@ -380,6 +380,14 @@ export function App() {
       for (const ev of res.events) {
         if (seenDemoEventIdsRef.current.has(ev.id)) continue;
         seenDemoEventIdsRef.current.add(ev.id);
+        setMonitorAlerts((prev) => [{
+          id: ev.id,
+          createdAt: ev.createdAt,
+          severity: ev.severity,
+          title: ev.title,
+          message: ev.message,
+          sourceUrl: ev.sourceUrl,
+        }, ...prev]);
         triggerPristineAlert('⚠️ Pristine instant alert', ev.title);
       }
 
@@ -398,6 +406,14 @@ export function App() {
       });
       if (result.event) {
         seenDemoEventIdsRef.current.add(result.event.id);
+        setMonitorAlerts((prev) => [{
+          id: result.event!.id,
+          createdAt: result.event!.createdAt,
+          severity: result.event!.severity,
+          title: result.event!.title,
+          message: result.event!.message,
+          sourceUrl: result.event!.sourceUrl,
+        }, ...prev]);
         triggerPristineAlert('⚠️ Pristine instant alert', result.event.title);
       }
     } catch (e: any) {
@@ -414,6 +430,14 @@ export function App() {
       });
       if (result.event) {
         seenDemoEventIdsRef.current.add(result.event.id);
+        setMonitorAlerts((prev) => [{
+          id: result.event!.id,
+          createdAt: result.event!.createdAt,
+          severity: result.event!.severity,
+          title: result.event!.title,
+          message: result.event!.message,
+          sourceUrl: result.event!.sourceUrl,
+        }, ...prev]);
         triggerPristineAlert('⚠️ Pristine instant alert', result.event.title);
       }
     } catch (e: any) {

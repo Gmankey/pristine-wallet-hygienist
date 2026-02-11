@@ -71,6 +71,13 @@ const demoRiskyTxSchema = z.object({
   spender: z.string().default('0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE'),
 });
 
+const tweetWebhookSchema = z.object({
+  text: z.string().min(1),
+  sourceUrl: z.string().url().optional(),
+  protocolName: z.string().optional(),
+  author: z.string().optional(),
+});
+
 type DemoEvent = {
   id: string;
   createdAt: string;
@@ -133,6 +140,30 @@ app.get('/demo/events', (req, res) => {
     ? demoEvents.filter((e) => new Date(e.createdAt).getTime() > new Date(since).getTime())
     : demoEvents;
   res.json({ events: out.slice(0, 20) });
+});
+
+app.post('/demo/twitter-webhook', (req, res) => {
+  const parsed = tweetWebhookSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const text = parsed.data.text.toLowerCase();
+  const isIncident = ['hack', 'exploit', 'incident', 'drain', 'compromise', 'breach'].some((k) => text.includes(k));
+  if (!isIncident) return res.json({ ok: true, ignored: true, reason: 'no-incident-keyword' });
+
+  const protocol = parsed.data.protocolName ?? 'Protocol';
+  const ev: DemoEvent = {
+    id: `demo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: new Date().toISOString(),
+    kind: 'tweet',
+    severity: 'critical',
+    title: `Fresh incident post detected for ${protocol}`,
+    message: 'Official security incident post matched your monitored exposure. Review and revoke risky approvals now.',
+    sourceUrl: parsed.data.sourceUrl,
+  };
+
+  demoEvents.unshift(ev);
+  while (demoEvents.length > 50) demoEvents.pop();
+  return res.json({ ok: true, event: ev, author: parsed.data.author });
 });
 
 app.post('/monitor/start', async (req, res) => {

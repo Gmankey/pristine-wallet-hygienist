@@ -118,6 +118,19 @@ button.state-off:hover {
   border-color: #6d7988;
 }
 
+.inline-link-btn {
+  margin-top: 8px;
+  background: transparent;
+  border: 1px dashed #3b4a79;
+  color: #c9d6ff;
+  padding: 8px 10px;
+}
+
+.inline-link-btn:hover {
+  background: #192543;
+  border-color: #5a74ff;
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

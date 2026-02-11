@@ -139,6 +139,7 @@ export function App() {
   const [expectedDelta, setExpectedDelta] = useState<number | null>(null);
   const [voiceAlertsEnabled, setVoiceAlertsEnabled] = useState(false);
   const [alertModeActive, setAlertModeActive] = useState(false);
+  const [showAllAlerts, setShowAllAlerts] = useState(false);
 
   const seenMonitorAlertIdsRef = useRef(new Set<string>());
   const alertTimerRef = useRef<number | null>(null);
@@ -170,6 +171,19 @@ export function App() {
       .sort((a, b) => severityRank(b.severity) - severityRank(a.severity))[0];
     return fromMonitor;
   }, [alerts, monitorAlerts]);
+
+  const sortedAlerts = useMemo(
+    () =>
+      alerts
+        .slice()
+        .sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.confidence - a.confidence),
+    [alerts],
+  );
+
+  const displayedAlerts = useMemo(
+    () => (showAllAlerts ? sortedAlerts : sortedAlerts.slice(0, 3)),
+    [showAllAlerts, sortedAlerts],
+  );
 
   const hasHighRisk = useMemo(
     () =>
@@ -379,6 +393,10 @@ export function App() {
   }, [monitorStatus.running, walletAddress, effectiveChainId]);
 
   useEffect(() => {
+    setShowAllAlerts(false);
+  }, [walletAddress]);
+
+  useEffect(() => {
     const seen = seenMonitorAlertIdsRef.current;
     const newestRisk = monitorAlerts.find(
       (a) => !seen.has(a.id) && (a.severity === 'high' || a.severity === 'critical'),
@@ -506,24 +524,28 @@ export function App() {
       <section className="card">
         <h3>I found these wallet exposure alerts</h3>
         <div className="alert-grid">
-          {alerts.length === 0 ? (
+          {sortedAlerts.length === 0 ? (
             <p className="muted">No matched alerts yet. Run a scan first.</p>
           ) : (
-            alerts.map((a) => (
+            displayedAlerts.map((a) => (
               <article key={a.id} className={severityClass(a.severity)}>
                 <div className="alert-head">
                   <strong>{severityPlain(a.severity)}</strong>
                   <span>{a.protocolName ?? 'Protocol'}</span>
                 </div>
-                <div className="muted">{matchPlain(a.matchType)} · {Math.round(a.confidence * 100)}% confidence</div>
+                <div className="muted">{matchPlain(a.matchType)} · {Math.round(a.confidence * 100)}%</div>
                 {a.threatTitle ? <div><strong>{a.threatTitle}</strong></div> : null}
-                {a.threatSummary ? <div>{a.threatSummary}</div> : null}
-                <div>{a.rationale}</div>
-                {a.sourceUrl ? <a href={a.sourceUrl} target="_blank" rel="noreferrer">Read source</a> : null}
+                <div>{a.threatSummary ?? a.rationale}</div>
+                {a.sourceUrl ? <a href={a.sourceUrl} target="_blank" rel="noreferrer">Source</a> : null}
               </article>
             ))
           )}
         </div>
+        {sortedAlerts.length > 3 ? (
+          <button type="button" className="inline-link-btn" onClick={() => setShowAllAlerts((v) => !v)}>
+            {showAllAlerts ? '▲ Show less' : `▼ View more (${sortedAlerts.length - 3})`}
+          </button>
+        ) : null}
       </section>
 
       <section className="card">
@@ -614,7 +636,6 @@ export function App() {
             <p>Critical alerts: <strong>{monitorStatus.lastCriticalCount ?? criticalAlerts}</strong></p>
             <p>Source mode: <strong>{intelSource ?? monitorStatus.lastSource ?? '-'}</strong></p>
             {monitorStatus.lastError && <p>Last error: <strong>{monitorStatus.lastError}</strong></p>}
-            <button type="button" onClick={refreshMonitor}>Refresh</button>
           </section>
 
           <section className="card side-card">

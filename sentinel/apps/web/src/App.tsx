@@ -459,7 +459,9 @@ export function App() {
       // Reset local live-alert tracking when starting a fresh monitor session.
       seenMonitorAlertIdsRef.current.clear();
       seenDemoEventIdsRef.current.clear();
-      lastDemoPollAtRef.current = '';
+      // Important: skip historical demo events already stored by backend.
+      // We only want truly new events after monitor starts.
+      lastDemoPollAtRef.current = new Date().toISOString();
       setAlertModeActive(false);
       setDemoAlertActive(false);
 

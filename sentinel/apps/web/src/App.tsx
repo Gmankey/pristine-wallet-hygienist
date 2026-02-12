@@ -957,11 +957,15 @@ export function App() {
               <div className="incident-actions">
                 {revokeActions.length > 0 ? (
                   <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing}>
-                    {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
+                    {executing ? 'Preparing revokes…' : `✅ Recommended: Revoke all risky approvals (${revokeActions.length})`}
                   </button>
                 ) : (
-                  <button type="button" className="state-off" disabled title="This is a pre-sign warning; no approvals were executed yet.">
-                    Reject pending transaction in wallet
+                  <button
+                    type="button"
+                    onClick={() => setError('Recommended action: reject this pending transaction directly in your wallet (MetaMask/Rabby).')}
+                    title="Recommended action for this pre-sign warning."
+                  >
+                    ✅ Recommended: Reject pending transaction in wallet
                   </button>
                 )}
                 <button
@@ -969,27 +973,18 @@ export function App() {
                   className="state-off"
                   onClick={acknowledgeActiveRisk}
                   disabled={!activeIncident}
-                  title="I understand this risk. Mute this alert for now."
+                  title="Only if you fully understand and accept the risk for this specific transaction."
                 >
-                  Acknowledge risk
+                  I understand the risk (advanced)
                 </button>
                 <button
                   type="button"
                   className="state-off"
                   onClick={trustActiveProtocol}
                   disabled={!activeIncident}
-                  title="Trust this protocol so similar alerts are muted unless risk meaningfully changes."
+                  title="Only for advanced users: trust this protocol to mute similar alerts."
                 >
-                  Trust protocol
-                </button>
-                <button
-                  type="button"
-                  className="state-off"
-                  onClick={resolveActiveIncident}
-                  disabled={!activeIncident}
-                  title="Mark this alert as resolved."
-                >
-                  Mark resolved
+                  Trust protocol (advanced)
                 </button>
               </div>
             </>

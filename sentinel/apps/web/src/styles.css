@@ -459,6 +459,35 @@ li {
   border-color: #cf3d3d;
 }
 
+.pristine-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 17, 0.75);
+  display: grid;
+  place-items: center;
+  z-index: 200;
+}
+
+.pristine-modal {
+  width: min(520px, calc(100vw - 32px));
+  background: #151d34;
+  border: 1px solid #3b4a79;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.pristine-modal-image {
+  width: 96px;
+  height: auto;
+  margin-bottom: 8px;
+}
+
+.pristine-modal p {
+  margin: 8px 0 14px;
+}
+
 @media (max-width: 1200px) {
   .layout-main {
     grid-template-columns: 1fr;

@@ -247,6 +247,7 @@ export function App() {
     createdAt: string;
   }>>([]);
   const [incidentViewIndex, setIncidentViewIndex] = useState(0);
+  const [showWalletRejectModal, setShowWalletRejectModal] = useState(false);
 
   const seenMonitorAlertIdsRef = useRef(new Set<string>());
   const seenDemoEventIdsRef = useRef(new Set<string>());
@@ -962,7 +963,7 @@ export function App() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => window.alert('Recommended action: reject this pending transaction directly in your wallet (MetaMask/Rabby).')}
+                    onClick={() => setShowWalletRejectModal(true)}
                     title="Recommended action for this pre-sign warning."
                   >
                     ✅ Recommended: Reject pending transaction in wallet
@@ -1210,6 +1211,20 @@ export function App() {
           </section>
         </aside>
       </section>
+
+      {showWalletRejectModal ? (
+        <div className="pristine-modal-overlay" onClick={() => setShowWalletRejectModal(false)}>
+          <div className="pristine-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Reject transaction in wallet">
+            <img src="/Pristine_hover.png" alt="Pristine" className="pristine-modal-image" />
+            <h3>Action needed in your wallet</h3>
+            <p>
+              Open MetaMask/Rabby and reject the pending transaction there.
+              Pristine can warn you, but only your wallet can cancel signing.
+            </p>
+            <button type="button" onClick={() => setShowWalletRejectModal(false)}>Got it</button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

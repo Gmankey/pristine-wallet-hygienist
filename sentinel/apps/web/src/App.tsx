@@ -1217,11 +1217,11 @@ export function App() {
           <div className="pristine-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Reject transaction in wallet">
             <div className="pristine-modal-content">
               <img src="/pristine_face.png" alt="Pristine" className="pristine-modal-image" />
-              <div>
+              <div className="pristine-modal-main">
                 <p>Open MetaMask/Rabby and reject the pending transaction.</p>
+                <button type="button" onClick={() => setShowWalletRejectModal(false)}>Got it</button>
               </div>
             </div>
-            <button type="button" onClick={() => setShowWalletRejectModal(false)}>Got it</button>
           </div>
         </div>
       ) : null}

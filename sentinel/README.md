@@ -30,16 +30,14 @@ This repository is the full demo/MVP implementation (monorepo) behind Pristine.
 
 ---
 
-## What this MVP demonstrates (story mode)
+## What this MVP demonstrates
 
-### 1) Pristine on standby
-You start monitoring and Pristine stays calm. No fake panic, no noisy spam — just quiet background hygiene checks.
 
 ### 2) Demo story A — an exploit post drops
-You’re away from the dashboard. A protocol your wallet has touched posts an urgent exploit update.
+You’re away from the dashboard. A protocol your wallet has touched posts an urgent exploit update on their socials.
 
 Pristine reacts like a human teammate:
-- raises a loud alert to get your attention,
+- raises an alert sound to get your attention,
 - tells you plainly what this means for your wallet,
 - links you directly to the source,
 - lines up cleanup actions so you can act fast.
@@ -49,8 +47,7 @@ Because this is a confirmed external incident, wallet safety score drops meaning
 ### 3) Demo story B — risky signature before damage happens
 You’re about to sign a broad token approval.
 
-Pristine interrupts with a hard **STOP** warning and explains the real risk:
-this signature could let a spender move tokens later without asking again.
+Pristine interrupts with an alert sound and explains the real risk of completing that transaction or approval.
 
 Key difference from story A:
 - this is still a **pending action** (not executed),

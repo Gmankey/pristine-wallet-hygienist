@@ -267,7 +267,17 @@ export function App() {
 
   function resolveActiveIncident() {
     if (!activeIncident) return;
+
     setIncidentHistory((prev) => prev.map((x) => (x.id === activeIncident.id ? { ...x, resolved: true } : x)));
+
+    // Clear the corresponding live monitor alert so "resolved" also removes
+    // the alert row shown below.
+    setMonitorAlerts((prev) => prev.filter((a) => {
+      if (a.id === activeIncident.id) return false;
+      if (a.title === activeIncident.title && a.message === activeIncident.message && a.sourceUrl === activeIncident.sourceUrl) return false;
+      return true;
+    }));
+
     setIncidentViewIndex(0);
   }
 

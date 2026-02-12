@@ -480,16 +480,17 @@ li {
 .pristine-modal-content {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
   text-align: left;
 }
 
 .pristine-modal-image {
-  width: 136px;
-  height: 136px;
+  width: 118px;
+  height: 118px;
   object-fit: contain;
   flex: 0 0 auto;
-  margin: -6px 0 -8px -4px;
+  margin: 0;
 }
 
 .pristine-modal-main {
@@ -497,6 +498,7 @@ li {
   flex-direction: column;
   gap: 8px;
   align-items: flex-start;
+  justify-content: center;
   min-width: 0;
 }
 
@@ -509,6 +511,7 @@ li {
 .pristine-modal-main button {
   width: 220px;
   max-width: 100%;
+  align-self: center;
 }
 
 @media (max-width: 1200px) {

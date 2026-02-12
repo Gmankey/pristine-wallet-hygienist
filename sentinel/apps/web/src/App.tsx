@@ -138,6 +138,10 @@ function monitorAlertKey(a: { id?: string; title: string; message: string; sourc
   return `${a.id ?? ''}|${a.title}|${a.message}|${a.sourceUrl ?? ''}`;
 }
 
+function normalizeProtocolKey(v: string) {
+  return v.trim().toLowerCase();
+}
+
 function computeLiveScore(exposure: Exposure | null, alerts: Alert[]): number | null {
   if (!exposure) return null;
   const approvals = exposure.approvals ?? [];
@@ -247,6 +251,7 @@ export function App() {
   const seenMonitorAlertIdsRef = useRef(new Set<string>());
   const seenDemoEventIdsRef = useRef(new Set<string>());
   const dismissedMonitorAlertKeysRef = useRef(new Set<string>());
+  const trustedProtocolsRef = useRef(new Set<string>());
   const lastDemoPollAtRef = useRef<string>('');
   const alertTimerRef = useRef<number | null>(null);
   const alertAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -257,8 +262,35 @@ export function App() {
   );
   const activeIncident = openIncidents[incidentViewIndex] ?? null;
 
+  function inferIncidentProtocol(incident: { title: string; message: string; sourceUrl?: string }): string | null {
+    const fromUrl = alerts.find((a) => a.sourceUrl && incident.sourceUrl && a.sourceUrl === incident.sourceUrl)?.protocolName;
+    if (fromUrl) return fromUrl;
+
+    const fromTitle = alerts.find((a) => a.protocolName && incident.title.toLowerCase().includes(a.protocolName.toLowerCase()))?.protocolName;
+    if (fromTitle) return fromTitle;
+
+    const raw = incident.title.split(':')[0]?.trim();
+    if (!raw || raw.length < 2) return null;
+    return raw;
+  }
+
+  function isTrustedIncident(incident: { title: string; message: string; sourceUrl?: string }) {
+    const p = inferIncidentProtocol(incident);
+    if (!p) return false;
+    return trustedProtocolsRef.current.has(normalizeProtocolKey(p));
+  }
+
+  function persistTrustedProtocols() {
+    try {
+      localStorage.setItem(`pristine.trustedProtocols.${walletAddress || 'default'}`, JSON.stringify(Array.from(trustedProtocolsRef.current)));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   function addIncident(incident: { id: string; title: string; message: string; sourceUrl?: string }) {
     if (dismissedMonitorAlertKeysRef.current.has(monitorAlertKey(incident))) return;
+    if (isTrustedIncident(incident)) return;
 
     setIncidentHistory((prev) => {
       const semanticDup = prev.find(
@@ -302,6 +334,23 @@ export function App() {
     setDemoAlertActive(false);
 
     setIncidentViewIndex(0);
+  }
+
+  function acknowledgeActiveRisk() {
+    resolveActiveIncident();
+  }
+
+  function trustActiveProtocol() {
+    if (!activeIncident) return;
+    const p = inferIncidentProtocol(activeIncident);
+    if (!p) {
+      acknowledgeActiveRisk();
+      return;
+    }
+
+    trustedProtocolsRef.current.add(normalizeProtocolKey(p));
+    persistTrustedProtocols();
+    resolveActiveIncident();
   }
 
   const criticalAlerts = useMemo(() => alerts.filter((a) => a.severity === 'critical').length, [alerts]);
@@ -523,7 +572,7 @@ export function App() {
       setMonitorStatus(status);
       const alerts = await apiGet<{ alerts: MonitorAlert[] }>(`/monitor/alerts?walletAddress=${walletAddress}&chainId=${effectiveChainId}`);
       const dismissed = dismissedMonitorAlertKeysRef.current;
-      setMonitorAlerts(alerts.alerts.filter((a) => !dismissed.has(monitorAlertKey(a))));
+      setMonitorAlerts(alerts.alerts.filter((a) => !dismissed.has(monitorAlertKey(a)) && !isTrustedIncident(a)));
     } catch {
       // ignore refresh errors in UI polling path
     }
@@ -548,6 +597,7 @@ export function App() {
             sourceUrl: ev.sourceUrl,
           };
           if (dismissedMonitorAlertKeysRef.current.has(monitorAlertKey(nextAlert))) return prev;
+          if (isTrustedIncident(nextAlert)) return prev;
           const exists = prev.some((a) =>
             a.severity === ev.severity && a.title === ev.title && a.message === ev.message && a.sourceUrl === ev.sourceUrl,
           );
@@ -583,6 +633,7 @@ export function App() {
             sourceUrl: result.event!.sourceUrl,
           };
           if (dismissedMonitorAlertKeysRef.current.has(monitorAlertKey(nextAlert))) return prev;
+          if (isTrustedIncident(nextAlert)) return prev;
           const exists = prev.some((a) =>
             a.severity === result.event!.severity &&
             a.title === result.event!.title &&
@@ -675,6 +726,7 @@ export function App() {
             sourceUrl: result.event!.sourceUrl,
           };
           if (dismissedMonitorAlertKeysRef.current.has(monitorAlertKey(nextAlert))) return prev;
+          if (isTrustedIncident(nextAlert)) return prev;
           const exists = prev.some((a) =>
             a.severity === result.event!.severity &&
             a.title === result.event!.title &&
@@ -804,6 +856,16 @@ export function App() {
   }, [walletAddress]);
 
   useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`pristine.trustedProtocols.${walletAddress || 'default'}`);
+      const list = raw ? (JSON.parse(raw) as string[]) : [];
+      trustedProtocolsRef.current = new Set((list ?? []).map((x) => normalizeProtocolKey(x)));
+    } catch {
+      trustedProtocolsRef.current = new Set();
+    }
+  }, [walletAddress]);
+
+  useEffect(() => {
     if (openIncidents.length === 0 && incidentViewIndex !== 0) {
       setIncidentViewIndex(0);
       return;
@@ -902,6 +964,24 @@ export function App() {
                     Reject pending transaction in wallet
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="state-off"
+                  onClick={acknowledgeActiveRisk}
+                  disabled={!activeIncident}
+                  title="I understand this risk. Mute this alert for now."
+                >
+                  Acknowledge risk
+                </button>
+                <button
+                  type="button"
+                  className="state-off"
+                  onClick={trustActiveProtocol}
+                  disabled={!activeIncident}
+                  title="Trust this protocol so similar alerts are muted unless risk meaningfully changes."
+                >
+                  Trust protocol
+                </button>
                 <button
                   type="button"
                   className="state-off"

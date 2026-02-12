@@ -134,6 +134,10 @@ function clamp(n: number, min = 0, max = 100) {
   return Math.max(min, Math.min(max, n));
 }
 
+function monitorAlertKey(a: { id?: string; title: string; message: string; sourceUrl?: string }): string {
+  return `${a.id ?? ''}|${a.title}|${a.message}|${a.sourceUrl ?? ''}`;
+}
+
 function computeLiveScore(exposure: Exposure | null, alerts: Alert[]): number | null {
   if (!exposure) return null;
   const approvals = exposure.approvals ?? [];
@@ -242,6 +246,7 @@ export function App() {
 
   const seenMonitorAlertIdsRef = useRef(new Set<string>());
   const seenDemoEventIdsRef = useRef(new Set<string>());
+  const dismissedMonitorAlertKeysRef = useRef(new Set<string>());
   const lastDemoPollAtRef = useRef<string>('');
   const alertTimerRef = useRef<number | null>(null);
   const alertAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -253,6 +258,8 @@ export function App() {
   const activeIncident = openIncidents[incidentViewIndex] ?? null;
 
   function addIncident(incident: { id: string; title: string; message: string; sourceUrl?: string }) {
+    if (dismissedMonitorAlertKeysRef.current.has(monitorAlertKey(incident))) return;
+
     setIncidentHistory((prev) => {
       const semanticDup = prev.find(
         (x) => !x.resolved && x.title === incident.title && x.message === incident.message && x.sourceUrl === incident.sourceUrl,
@@ -268,15 +275,14 @@ export function App() {
   function resolveActiveIncident() {
     if (!activeIncident) return;
 
+    const dismissedKey = monitorAlertKey(activeIncident);
+    dismissedMonitorAlertKeysRef.current.add(dismissedKey);
+
     setIncidentHistory((prev) => prev.map((x) => (x.id === activeIncident.id ? { ...x, resolved: true } : x)));
 
     // Clear the corresponding live monitor alert so "resolved" also removes
     // the alert row shown below.
-    setMonitorAlerts((prev) => prev.filter((a) => {
-      if (a.id === activeIncident.id) return false;
-      if (a.title === activeIncident.title && a.message === activeIncident.message && a.sourceUrl === activeIncident.sourceUrl) return false;
-      return true;
-    }));
+    setMonitorAlerts((prev) => prev.filter((a) => monitorAlertKey(a) !== dismissedKey));
 
     setIncidentViewIndex(0);
   }
@@ -499,7 +505,8 @@ export function App() {
       const status = await apiGet<MonitorStatus>(`/monitor/status?walletAddress=${walletAddress}&chainId=${effectiveChainId}`);
       setMonitorStatus(status);
       const alerts = await apiGet<{ alerts: MonitorAlert[] }>(`/monitor/alerts?walletAddress=${walletAddress}&chainId=${effectiveChainId}`);
-      setMonitorAlerts(alerts.alerts);
+      const dismissed = dismissedMonitorAlertKeysRef.current;
+      setMonitorAlerts(alerts.alerts.filter((a) => !dismissed.has(monitorAlertKey(a))));
     } catch {
       // ignore refresh errors in UI polling path
     }
@@ -515,18 +522,20 @@ export function App() {
         if (seenDemoEventIdsRef.current.has(ev.id)) continue;
         seenDemoEventIdsRef.current.add(ev.id);
         setMonitorAlerts((prev) => {
-          const exists = prev.some((a) =>
-            a.severity === ev.severity && a.title === ev.title && a.message === ev.message && a.sourceUrl === ev.sourceUrl,
-          );
-          if (exists) return prev;
-          return [{
+          const nextAlert = {
             id: ev.id,
             createdAt: ev.createdAt,
             severity: ev.severity,
             title: ev.title,
             message: ev.message,
             sourceUrl: ev.sourceUrl,
-          }, ...prev];
+          };
+          if (dismissedMonitorAlertKeysRef.current.has(monitorAlertKey(nextAlert))) return prev;
+          const exists = prev.some((a) =>
+            a.severity === ev.severity && a.title === ev.title && a.message === ev.message && a.sourceUrl === ev.sourceUrl,
+          );
+          if (exists) return prev;
+          return [nextAlert, ...prev];
         });
         addIncident({ id: ev.id, title: ev.title, message: ev.message, sourceUrl: ev.sourceUrl });
         triggerPristineAlert('⚠️ Pristine instant alert', ev.title);
@@ -548,6 +557,15 @@ export function App() {
       if (result.event) {
         seenDemoEventIdsRef.current.add(result.event.id);
         setMonitorAlerts((prev) => {
+          const nextAlert = {
+            id: result.event!.id,
+            createdAt: result.event!.createdAt,
+            severity: result.event!.severity,
+            title: result.event!.title,
+            message: result.event!.message,
+            sourceUrl: result.event!.sourceUrl,
+          };
+          if (dismissedMonitorAlertKeysRef.current.has(monitorAlertKey(nextAlert))) return prev;
           const exists = prev.some((a) =>
             a.severity === result.event!.severity &&
             a.title === result.event!.title &&
@@ -555,14 +573,7 @@ export function App() {
             a.sourceUrl === result.event!.sourceUrl,
           );
           if (exists) return prev;
-          return [{
-            id: result.event!.id,
-            createdAt: result.event!.createdAt,
-            severity: result.event!.severity,
-            title: result.event!.title,
-            message: result.event!.message,
-            sourceUrl: result.event!.sourceUrl,
-          }, ...prev];
+          return [nextAlert, ...prev];
         });
         addIncident({
           id: result.event.id,
@@ -638,6 +649,15 @@ export function App() {
       if (result.event) {
         seenDemoEventIdsRef.current.add(result.event.id);
         setMonitorAlerts((prev) => {
+          const nextAlert = {
+            id: result.event!.id,
+            createdAt: result.event!.createdAt,
+            severity: result.event!.severity,
+            title: result.event!.title,
+            message: result.event!.message,
+            sourceUrl: result.event!.sourceUrl,
+          };
+          if (dismissedMonitorAlertKeysRef.current.has(monitorAlertKey(nextAlert))) return prev;
           const exists = prev.some((a) =>
             a.severity === result.event!.severity &&
             a.title === result.event!.title &&
@@ -645,14 +665,7 @@ export function App() {
             a.sourceUrl === result.event!.sourceUrl,
           );
           if (exists) return prev;
-          return [{
-            id: result.event!.id,
-            createdAt: result.event!.createdAt,
-            severity: result.event!.severity,
-            title: result.event!.title,
-            message: result.event!.message,
-            sourceUrl: result.event!.sourceUrl,
-          }, ...prev];
+          return [nextAlert, ...prev];
         });
         addIncident({
           id: result.event.id,
@@ -718,6 +731,7 @@ export function App() {
       // Reset local live-alert tracking when starting a fresh monitor session.
       seenMonitorAlertIdsRef.current.clear();
       seenDemoEventIdsRef.current.clear();
+      dismissedMonitorAlertKeysRef.current.clear();
       // Important: skip historical demo events already stored by backend.
       // We only want truly new events after monitor starts.
       lastDemoPollAtRef.current = new Date().toISOString();
@@ -750,6 +764,7 @@ export function App() {
       setIncidentViewIndex(0);
       seenMonitorAlertIdsRef.current.clear();
       seenDemoEventIdsRef.current.clear();
+      dismissedMonitorAlertKeysRef.current.clear();
       lastDemoPollAtRef.current = '';
       setAlertModeActive(false);
       setDemoAlertActive(false);

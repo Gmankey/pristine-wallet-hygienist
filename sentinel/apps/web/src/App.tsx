@@ -1215,12 +1215,13 @@ export function App() {
       {showWalletRejectModal ? (
         <div className="pristine-modal-overlay" onClick={() => setShowWalletRejectModal(false)}>
           <div className="pristine-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Reject transaction in wallet">
-            <img src="/Pristine_hover.png" alt="Pristine" className="pristine-modal-image" />
-            <h3>Action needed in your wallet</h3>
-            <p>
-              Open MetaMask/Rabby and reject the pending transaction there.
-              Pristine can warn you, but only your wallet can cancel signing.
-            </p>
+            <div className="pristine-modal-content">
+              <img src="/pristine_face.png" alt="Pristine" className="pristine-modal-image" />
+              <div>
+                <h3>Reject in wallet</h3>
+                <p>Open MetaMask/Rabby and reject the pending transaction.</p>
+              </div>
+            </div>
             <button type="button" onClick={() => setShowWalletRejectModal(false)}>Got it</button>
           </div>
         </div>

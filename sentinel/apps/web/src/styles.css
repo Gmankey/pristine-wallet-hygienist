@@ -469,37 +469,44 @@ li {
 }
 
 .pristine-modal {
-  width: min(380px, calc(100vw - 32px));
+  width: min(680px, calc(100vw - 32px));
   background: #151d34;
   border: 1px solid #3b4a79;
   border-radius: 12px;
-  padding: 12px;
+  padding: 14px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
 
 .pristine-modal-content {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   text-align: left;
 }
 
 .pristine-modal-image {
-  width: 82px;
-  height: 82px;
+  width: 170px;
+  height: 170px;
   object-fit: contain;
   flex: 0 0 auto;
+  margin: -10px 0 -22px;
 }
 
 .pristine-modal p {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.35;
+  font-size: 36px;
+  line-height: 1.12;
+  font-weight: 700;
 }
 
 .pristine-modal button {
   margin-top: 10px;
   width: 100%;
+  background: #4f66db;
+  border-color: #4f66db;
+  font-size: 20px;
+  font-weight: 600;
+  padding: 8px 10px;
 }
 
 @media (max-width: 1200px) {

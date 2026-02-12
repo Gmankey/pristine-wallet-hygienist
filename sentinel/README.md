@@ -2,9 +2,9 @@
 
 Most wallets aren’t “hacked in one click” — they get **messy over time**.
 
-People jump across protocols, sign approvals they barely read, forget old permissions, and leave dusty unlimited access hanging around for months. That’s normal behavior. It’s also exactly how wallets become vulnerable.
+People jump across protocols, sign approvals they barely read, forget old permissions, and leave dusty unlimited access hanging around for months. That is sadly normal behavior. It’s also exactly how wallets become vulnerable.
 
-**Pristine** is built to be your wallet’s cleaner, not just another static checker.
+**Pristine** is built to be your wallet’s cleaner, but is not just another static checker.
 
 It’s designed to:
 1. **Spot danger early** — monitor exploit signals and suspicious approval activity.
@@ -14,10 +14,9 @@ It’s designed to:
 ## Why Pristine is different
 
 Unlike a one-off wallet checker page, Pristine aims to be **agentic and continuous**:
-- It doesn’t just take a snapshot — it watches for new incidents.
+- It doesn’t just take a snapshot — it watches for new incidents (on project's official socials, news reports, etc).
 - It correlates wallet exposure with emerging threat signals.
 - It warns before you make a bad move (like signing risky approvals).
-- It keeps unresolved issues visible until they’re actually resolved.
 
 ## Vision beyond MVP
 
@@ -34,18 +33,17 @@ This repository is the full demo/MVP implementation (monorepo) behind Pristine.
 ## What this MVP demonstrates
 
 ### 1) Monitor + alert UX
-- Start monitoring from a calm baseline.
-- Show urgent incident alerts in the Pristine assistant panel.
-- Keep unresolved incidents visible until the user marks them resolved.
-- Navigate multiple active incidents (newer/older), without losing prior alerts.
+- Introduces the UI
+- Show how incident alerts are presented to users
+- Show how one click resolution works.
 
-### 2) Two demo incident types
-- **Live exploit tweet incident** (LI.FI):
-  - treated as confirmed external risk,
-  - drops safety score significantly.
-- **Risky approval transaction prompt** (Stargate):
-  - treated as high warning,
-  - does **not** lower safety score unless it becomes an actual exposure issue.
+
+### 2) Real-world incident stories (what we demo)
+- **Scenario A — Protocol exploit announcement (LI.FI):**
+  Imagine Pristine is running quietly in the background while you go about your day. Suddenly, a protocol your wallet is exposed to posts an urgent exploit update. Pristine raises a loud alert to pull you back in, shows you the source, explains your likely risk in plain English, and lines up the cleanup actions. This is treated as confirmed external danger, so the safety score drops hard until you resolve it.
+
+- **Scenario B — Suspicious approval before signing (Stargate):**
+  You’re about to sign a transaction, but the approval request is broad enough to let a spender move tokens later. Pristine interrupts with a clear "STOP" warning, explains exactly why that signature is risky, and recommends what to do next. Because the transaction is still pending (not executed), it’s shown as urgent warning context but does not lower wallet safety score yet.
 
 ### 3) Dedup behavior
 Repeated demo triggers are deduplicated by semantic fingerprint so users do not get spammed with copies of the same issue.
@@ -90,42 +88,6 @@ npm run build
 
 ---
 
-## Demo walkthrough (recommended for submission video)
-
-1. Click **Start Monitor**
-   - app should remain calm on baseline.
-2. Click **Demo: exploit tweet alert**
-   - Pristine enters urgent mode,
-   - incident details appear,
-   - score drops meaningfully.
-3. Click **Demo: risky transaction alert**
-   - warning appears,
-   - does not duplicate existing issues,
-   - score should not drop from this pending tx alone.
-4. Show **incident history navigation** in Pristine (older/newer).
-5. Show **Mark resolved** behavior.
-6. Show **recommended fixes** + execute flow.
-
----
-
-## Scoring model (MVP behavior)
-
-The score is a weighted safety score (higher = safer):
-- attack surface (approvals)
-- active threat exposure
-- permission hygiene
-- unresolved critical aging
-
-### Important MVP rule
-- Alerts can opt out of score impact (`scoreImpact: false`) for warnings that are not yet executed/exploited.
-- Exploit incidents can apply stronger explicit penalty (`scorePenalty`) to reflect real severity.
-
-This is why:
-- LI.FI exploit alert drops score,
-- pending Stargate risky tx warning does not.
-
----
-
 ## What is mocked vs real
 
 ### Mocked/demo
@@ -137,47 +99,3 @@ This is why:
 - End-to-end UI/API flow
 - Matching/planning structure
 - Monitor lifecycle and alert history behavior
-
----
-
-## Submission checklist
-
-- [ ] `npm run build` passes
-- [ ] Demo flow works exactly as above
-- [ ] No duplicate incidents on repeated demo clicks
-- [ ] README is up to date
-- [ ] Repo pushed to GitHub
-- [ ] (Optional) short demo video recorded
-
----
-
-## GitHub publish quick steps
-
-From repo root (`sentinel/`):
-
-```bash
-git status
-git log --oneline -n 10
-```
-
-If remote is not set yet:
-
-```bash
-git remote add origin <YOUR_GITHUB_REPO_URL>
-```
-
-Push:
-
-```bash
-git push -u origin master
-```
-
-If your default branch is `main`, either rename locally or push directly:
-
-```bash
-git push -u origin master:main
-```
-
----
-
-If you want, next I can generate a polished submission blurb (problem, approach, architecture, demo highlights) ready to paste into the hackathon form.

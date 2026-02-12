@@ -654,7 +654,8 @@ export function App() {
         // Ensure score comes from live demo alerts, not stale scan-derived score.
         setScoreAfterAlerts(null);
 
-        // Keep demo 2 consistent: Stargate-specific incident details/fixes.
+        // Stargate demo is a pre-sign warning: user has NOT approved yet.
+        // Show warning context only; do not auto-create revoke actions.
         const riskyAlert: Alert = {
           id: 'demo-alert-stargate-approval',
           protocolName: 'Stargate',
@@ -669,26 +670,13 @@ export function App() {
         };
         setAlerts((prev) => [riskyAlert, ...prev.filter((a) => a.id !== riskyAlert.id)]);
 
-        const demoActions: FixAction[] = [
-          {
-            id: 'demo-revoke-stargate',
-            type: 'revoke-approval',
-            targetProtocol: 'Stargate',
-            reason: 'Remove token access from the suspicious spender immediately.',
-            urgency: 'now',
-            revoke: {
-              tokenAddress: '0xtokenaaaa',
-              spender: '0xD5FaAa459e5B3A709A3D6f89fF8c4B2fC23A1d91',
-            },
-          },
-        ];
-        const riskyIds = new Set(demoActions.map((a) => a.id));
-        setActions((prev) => [...demoActions, ...prev.filter((a) => !riskyIds.has(a.id))]);
-        setSelectedActionIds((prev) => ({
-          ...prev,
-          ...Object.fromEntries(demoActions.map((a) => [a.id, true])),
-        }));
-        setExpectedDelta((prev) => Math.max(prev ?? 0, 10));
+        // Remove stale Stargate demo revoke action if present from earlier runs.
+        setActions((prev) => prev.filter((a) => a.id !== 'demo-revoke-stargate'));
+        setSelectedActionIds((prev) => {
+          const next = { ...prev };
+          delete next['demo-revoke-stargate'];
+          return next;
+        });
 
         triggerPristineAlert('⚠️ Pristine instant alert', result.event.title);
       }
@@ -863,9 +851,15 @@ export function App() {
               ) : null}
 
               <div className="incident-actions">
-                <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing || revokeActions.length === 0}>
-                  {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
-                </button>
+                {revokeActions.length > 0 ? (
+                  <button type="button" onClick={revokeAllRiskyApprovals} disabled={executing}>
+                    {executing ? 'Preparing revokes…' : `Revoke all risky approvals (${revokeActions.length})`}
+                  </button>
+                ) : (
+                  <button type="button" className="state-off" disabled title="This is a pre-sign warning; no approvals were executed yet.">
+                    Reject pending transaction in wallet
+                  </button>
+                )}
                 <button
                   type="button"
                   className="state-off"

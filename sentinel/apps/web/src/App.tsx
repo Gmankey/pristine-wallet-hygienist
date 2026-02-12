@@ -284,6 +284,23 @@ export function App() {
     // the alert row shown below.
     setMonitorAlerts((prev) => prev.filter((a) => monitorAlertKey(a) !== dismissedKey));
 
+    // Also clear related exposure-alert cards in the "I found these wallet exposure alerts" section.
+    setAlerts((prev) => prev.filter((a) => {
+      if (activeIncident.sourceUrl && a.sourceUrl && a.sourceUrl === activeIncident.sourceUrl) return false;
+      if (a.threatTitle && a.threatTitle === activeIncident.title) return false;
+      if (a.threatSummary && a.threatSummary === activeIncident.message) return false;
+      if (a.protocolName && activeIncident.title.toLowerCase().includes(a.protocolName.toLowerCase())) return false;
+      return true;
+    }));
+
+    // Resolve should feel immediate: stop the temporary flashing/alert pose now.
+    if (alertTimerRef.current) {
+      window.clearTimeout(alertTimerRef.current);
+      alertTimerRef.current = null;
+    }
+    setAlertModeActive(false);
+    setDemoAlertActive(false);
+
     setIncidentViewIndex(0);
   }
 

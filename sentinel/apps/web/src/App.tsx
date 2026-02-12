@@ -991,7 +991,6 @@ export function App() {
             </>
           ) : (
             <>
-              <h3>Hi, I’m Pristine 👋</h3>
               <p>{pristineMessage}</p>
             </>
           )}

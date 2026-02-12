@@ -473,22 +473,23 @@ li {
   background: #151d34;
   border: 1px solid #3b4a79;
   border-radius: 12px;
-  padding: 12px;
+  padding: 8px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
 
 .pristine-modal-content {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   text-align: left;
 }
 
 .pristine-modal-image {
-  width: 120px;
-  height: 120px;
+  width: 152px;
+  height: 152px;
   object-fit: contain;
   flex: 0 0 auto;
+  margin: -8px 0 -10px -6px;
 }
 
 .pristine-modal-main {

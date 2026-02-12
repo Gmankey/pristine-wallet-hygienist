@@ -485,11 +485,11 @@ li {
 }
 
 .pristine-modal-image {
-  width: 152px;
-  height: 152px;
+  width: 136px;
+  height: 136px;
   object-fit: contain;
   flex: 0 0 auto;
-  margin: -8px 0 -10px -6px;
+  margin: -6px 0 -8px -4px;
 }
 
 .pristine-modal-main {

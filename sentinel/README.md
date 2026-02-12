@@ -1,11 +1,13 @@
-# Sentinel — Wallet Hygiene & Incident Response Demo
+# Pristine — The AI Wallet Hygienist
 
-Sentinel is a wallet-safety demo app that helps users:
-- detect exploit incidents,
-- understand risky approvals,
-- and apply cleanup actions quickly.
+Pristine is an AI wallet safety assistant that helps users keep their wallet clean and protected.
 
-This repo contains the MVP demo build used for submission.
+In plain terms, Pristine does three jobs:
+1. **Watches for risk** — monitors exploit signals and suspicious approval activity.
+2. **Explains clearly** — turns technical security noise into human, actionable alerts.
+3. **Helps fix fast** — suggests cleanup steps (especially approval revokes) and lets users execute them.
+
+This repository is the full demo/MVP implementation (monorepo) behind the Pristine experience.
 
 ---
 

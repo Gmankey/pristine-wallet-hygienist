@@ -1218,7 +1218,6 @@ export function App() {
             <div className="pristine-modal-content">
               <img src="/pristine_face.png" alt="Pristine" className="pristine-modal-image" />
               <div>
-                <h3>Reject in wallet</h3>
                 <p>Open MetaMask/Rabby and reject the pending transaction.</p>
               </div>
             </div>

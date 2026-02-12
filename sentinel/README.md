@@ -1,13 +1,33 @@
 # Pristine — The AI Wallet Hygienist
 
-Pristine is an AI wallet safety assistant that helps users keep their wallet clean and protected.
+Most wallets aren’t “hacked in one click” — they get **messy over time**.
 
-In plain terms, Pristine does three jobs:
-1. **Watches for risk** — monitors exploit signals and suspicious approval activity.
-2. **Explains clearly** — turns technical security noise into human, actionable alerts.
-3. **Helps fix fast** — suggests cleanup steps (especially approval revokes) and lets users execute them.
+People jump across protocols, sign approvals they barely read, forget old permissions, and leave dusty unlimited access hanging around for months. That’s normal behavior. It’s also exactly how wallets become vulnerable.
 
-This repository is the full demo/MVP implementation (monorepo) behind the Pristine experience.
+**Pristine** is built to be your wallet’s cleaner, not just another static checker.
+
+It’s designed to:
+1. **Spot danger early** — monitor exploit signals and suspicious approval activity.
+2. **Speak like a human** — turn scary, technical security events into clear “what this means” + “what to do now.”
+3. **Help you clean up fast** — generate practical fixes (especially approval revokes) and guide action immediately.
+
+## Why Pristine is different
+
+Unlike a one-off wallet checker page, Pristine aims to be **agentic and continuous**:
+- It doesn’t just take a snapshot — it watches for new incidents.
+- It correlates wallet exposure with emerging threat signals.
+- It warns before you make a bad move (like signing risky approvals).
+- It keeps unresolved issues visible until they’re actually resolved.
+
+## Vision beyond MVP
+
+This demo is the first step. The direction is:
+- push notifications for urgent incidents,
+- better real-time signal ingestion from official/security sources,
+- stronger transaction pre-signing defense,
+- richer remediation playbooks and auto-defense policies.
+
+This repository is the full demo/MVP implementation (monorepo) behind Pristine.
 
 ---
 

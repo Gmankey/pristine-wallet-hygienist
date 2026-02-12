@@ -208,6 +208,7 @@ function actionDescription(a: FixAction) {
 export function App() {
   const [walletAddress, setWalletAddress] = useState('0x1234567890abcdef1234567890abcdef12345678');
   const [demoMode, setDemoMode] = useState(true);
+  const [demoTweetSourceUrl, setDemoTweetSourceUrl] = useState('https://x.com/lifiprotocol/status/1800479126750966026');
   const [loading, setLoading] = useState(false);
   const [executing, setExecuting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -533,7 +534,7 @@ export function App() {
     try {
       const result = await apiPost<{ ok: boolean; event?: DemoEvent }>('/demo/trigger-tweet', {
         protocolName: 'LI.FI',
-        sourceUrl: 'https://x.com/lifiprotocol',
+        sourceUrl: demoTweetSourceUrl.trim() || 'https://x.com/lifiprotocol/status/1800479126750966026',
       });
       if (result.event) {
         seenDemoEventIdsRef.current.add(result.event.id);
@@ -895,6 +896,14 @@ export function App() {
         <label className="toggle">
           Demo Mode
           <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
+        </label>
+        <label>
+          Exploit Tweet URL
+          <input
+            value={demoTweetSourceUrl}
+            onChange={(e) => setDemoTweetSourceUrl(e.target.value)}
+            placeholder="https://x.com/<account>/status/<tweet-id>"
+          />
         </label>
         <button
           type="button"

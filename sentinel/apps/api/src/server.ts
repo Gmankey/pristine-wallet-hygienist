@@ -63,7 +63,7 @@ const monitorStopSchema = z.object({
 
 const demoTweetSchema = z.object({
   protocolName: z.string().default('LI.FI'),
-  sourceUrl: z.string().url().default('https://x.com/lifiprotocol'),
+  sourceUrl: z.string().url().default('https://x.com/lifiprotocol/status/1800479126750966026'),
 });
 
 const demoRiskyTxSchema = z.object({

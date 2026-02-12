@@ -962,7 +962,7 @@ export function App() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setError('Recommended action: reject this pending transaction directly in your wallet (MetaMask/Rabby).')}
+                    onClick={() => window.alert('Recommended action: reject this pending transaction directly in your wallet (MetaMask/Rabby).')}
                     title="Recommended action for this pre-sign warning."
                   >
                     ✅ Recommended: Reject pending transaction in wallet

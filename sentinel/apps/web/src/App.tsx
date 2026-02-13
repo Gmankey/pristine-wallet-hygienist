@@ -1085,7 +1085,7 @@ export function App() {
       <section className="card controls">
         <label>
           Wallet Address
-          <input value={walletAddress} onChange={(e) => setWalletAddress(e.target.value)} />
+          <input value={walletAddress} readOnly disabled title="Coming soon" />
         </label>
         <label className="toggle">
           Demo Mode
@@ -1093,8 +1093,10 @@ export function App() {
         </label>
         <button
           type="button"
+          className="state-off"
           onClick={connectInjectedWallet}
-          title="Connect your browser wallet (MetaMask/Rabby) and autofill your address."
+          disabled
+          title="Coming soon"
         >
           Connect Wallet
         </button>

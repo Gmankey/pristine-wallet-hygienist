@@ -121,6 +121,14 @@ button:disabled {
   cursor: not-allowed;
 }
 
+input:disabled {
+  opacity: 1;
+  color: #8f98b3;
+  -webkit-text-fill-color: #8f98b3;
+  background: #101827;
+  cursor: not-allowed;
+}
+
 button.state-on {
   background: #2f9e44;
   border-color: #2f9e44;

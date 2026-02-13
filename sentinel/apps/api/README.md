@@ -32,6 +32,9 @@ Use `chainId=0` for all-chains monitoring profile.
 - `POST /execute/actions`
   - body: `{ "walletAddress": "0x...", "actions": [ ... ] }`
   - returns `{ txs, localPolicies }`
+- `GET /ai/status`
+- `POST /ai/explain-incident`
+  - body: `{ "title": "...", "message": "...", "severity": "critical", "sourceUrl": "https://...", "protocolName": "..." }`
 
 ## Notes
 
@@ -41,6 +44,16 @@ Set environment variable for real scan:
 
 ```bash
 export MONAD_RPC_URL=https://testnet-rpc.monad.xyz
+```
+
+AI is zero-cost by default until explicitly enabled:
+
+```bash
+export AI_ENABLED=false   # default; no LLM API calls
+# when ready:
+# export AI_ENABLED=true
+# export OPENAI_API_KEY=...
+# export AI_MODEL=gpt-4o-mini
 ```
 
 Threat feed now attempts official-source polling first (`statusPage`, `blog`, `x`) and falls back to mock events if no security signal is detected.

@@ -9,6 +9,7 @@ import { pollOfficialIntel } from './intel.js';
 import { protocolCatalog } from './catalog.js';
 import { getDemoSeed } from './demo.js';
 import { getMonitorAlerts, getMonitorStatus, startMonitor, stopMonitor } from './monitor.js';
+import { explainIncident, getAiStatus } from './ai.js';
 
 const app = express();
 app.use(cors());
@@ -78,6 +79,14 @@ const tweetWebhookSchema = z.object({
   author: z.string().optional(),
 });
 
+const aiExplainSchema = z.object({
+  title: z.string().min(1),
+  message: z.string().min(1),
+  severity: z.string().optional(),
+  sourceUrl: z.string().url().optional(),
+  protocolName: z.string().optional(),
+});
+
 type DemoEvent = {
   id: string;
   createdAt: string;
@@ -91,6 +100,18 @@ type DemoEvent = {
 const demoEvents: DemoEvent[] = [];
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'sentinel-api', ts: new Date().toISOString() });
+});
+
+app.get('/ai/status', (_req, res) => {
+  res.json(getAiStatus());
+});
+
+app.post('/ai/explain-incident', async (req, res) => {
+  const parsed = aiExplainSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+  const result = await explainIncident(parsed.data);
+  return res.json(result);
 });
 
 app.get('/demo/seed', (_req, res) => {

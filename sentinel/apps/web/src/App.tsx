@@ -68,6 +68,19 @@ type DemoEvent = {
   sourceUrl?: string;
 };
 
+type AiExplainResult = {
+  mode: 'disabled' | 'template' | 'ai';
+  summary: string;
+  actions: string[];
+};
+
+type AiStatus = {
+  enabled: boolean;
+  model: string;
+  hasKey: boolean;
+  zeroCostMode: boolean;
+};
+
 declare global {
   interface Window {
     ethereum?: {
@@ -248,6 +261,9 @@ export function App() {
   }>>([]);
   const [incidentViewIndex, setIncidentViewIndex] = useState(0);
   const [showWalletRejectModal, setShowWalletRejectModal] = useState(false);
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
+  const [incidentExplain, setIncidentExplain] = useState<AiExplainResult | null>(null);
+  const [incidentExplainLoading, setIncidentExplainLoading] = useState(false);
 
   const seenMonitorAlertIdsRef = useRef(new Set<string>());
   const seenDemoEventIdsRef = useRef(new Set<string>());
@@ -844,6 +860,51 @@ export function App() {
   }
 
   useEffect(() => {
+    let cancelled = false;
+    void apiGet<AiStatus>('/ai/status')
+      .then((status) => {
+        if (!cancelled) setAiStatus(status);
+      })
+      .catch(() => {
+        if (!cancelled) setAiStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!activeIncident) {
+      setIncidentExplain(null);
+      setIncidentExplainLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIncidentExplainLoading(true);
+    void apiPost<AiExplainResult>('/ai/explain-incident', {
+      title: activeIncident.title,
+      message: activeIncident.message,
+      severity: 'critical',
+      sourceUrl: activeIncident.sourceUrl,
+      protocolName: inferIncidentProtocol(activeIncident) ?? undefined,
+    })
+      .then((result) => {
+        if (!cancelled) setIncidentExplain(result);
+      })
+      .catch(() => {
+        if (!cancelled) setIncidentExplain(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIncidentExplainLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeIncident]);
+
+  useEffect(() => {
     if (!monitorStatus.running) return;
     const timer = setInterval(() => {
       void refreshMonitor();
@@ -932,6 +993,26 @@ export function App() {
                   <span className="muted-inline">Source: wallet transaction</span>
                 )}
               </p>
+
+              {incidentExplainLoading ? (
+                <p className="muted">Preparing explanation…</p>
+              ) : incidentExplain ? (
+                <div className="card" style={{ marginTop: 10, marginBottom: 0, padding: 10 }}>
+                  <div className="muted-inline" style={{ marginBottom: 6 }}>
+                    {incidentExplain.mode === 'ai'
+                      ? `AI explanation${aiStatus?.model ? ` (${aiStatus.model})` : ''}`
+                      : 'Template explanation (AI off / fallback)'}
+                  </div>
+                  <p>{incidentExplain.summary}</p>
+                  {incidentExplain.actions?.length ? (
+                    <ul>
+                      {incidentExplain.actions.map((step) => (
+                        <li key={step}>{step}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ) : null}
 
               {openIncidents.length > 1 ? (
                 <div className="incident-nav">

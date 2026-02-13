@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:8787';
+const API_BASE = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8787';
 
 export async function apiGet<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`);

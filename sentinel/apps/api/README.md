@@ -56,6 +56,16 @@ export AI_ENABLED=false   # default; no LLM API calls
 # export AI_MODEL=gpt-4o-mini
 ```
 
+Near-$0 launch caps (enabled by default):
+
+```bash
+export FREE_MODE=true
+# optional overrides
+# export MAX_ACTIVE_MONITORS=5
+# export MIN_MONITOR_INTERVAL_SEC=300
+# export MONITOR_TTL_SEC=1800
+```
+
 Threat feed now attempts official-source polling first (`statusPage`, `blog`, `x`) and falls back to mock events if no security signal is detected.
 
 ## Important (for real results)

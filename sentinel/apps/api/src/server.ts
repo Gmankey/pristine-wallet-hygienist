@@ -191,8 +191,16 @@ app.post('/monitor/start', async (req, res) => {
   const parsed = monitorStartSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  const status = await startMonitor(parsed.data);
-  return res.json(status);
+  try {
+    const status = await startMonitor(parsed.data);
+    return res.json(status);
+  } catch (e: any) {
+    const msg = String(e?.message ?? e);
+    if (msg.startsWith('monitor-cap-reached')) {
+      return res.status(429).json({ error: 'Monitor capacity reached. Please try again later.' });
+    }
+    return res.status(500).json({ error: msg || 'Failed to start monitor' });
+  }
 });
 
 app.post('/monitor/stop', (req, res) => {

@@ -16,6 +16,7 @@ type MonitorState = {
   key: string;
   config: MonitorConfig;
   timer: NodeJS.Timeout;
+  ttlTimer?: NodeJS.Timeout;
   running: boolean;
   lastRunAt?: string;
   lastScore?: number;
@@ -37,6 +38,11 @@ type MonitorState = {
 
 const monitors = new Map<string, MonitorState>();
 const DEFAULT_ALL_CHAINS = [10143, 1, 8453, 42161];
+
+const FREE_MODE = String(process.env.FREE_MODE ?? 'true').toLowerCase() === 'true';
+const MAX_ACTIVE_MONITORS = Number(process.env.MAX_ACTIVE_MONITORS ?? (FREE_MODE ? 5 : 100));
+const MIN_MONITOR_INTERVAL_SEC = Number(process.env.MIN_MONITOR_INTERVAL_SEC ?? (FREE_MODE ? 300 : 60));
+const MONITOR_TTL_SEC = Number(process.env.MONITOR_TTL_SEC ?? (FREE_MODE ? 1800 : 86400));
 
 function dedupeExposure(exposure: Exposure): Exposure {
   return {
@@ -191,15 +197,32 @@ export async function startMonitor(config: MonitorConfig) {
   const existing = monitors.get(key);
   if (existing) {
     clearInterval(existing.timer);
+    if (existing.ttlTimer) clearTimeout(existing.ttlTimer);
     monitors.delete(key);
   }
 
+  if (monitors.size >= MAX_ACTIVE_MONITORS) {
+    throw new Error(`monitor-cap-reached:${MAX_ACTIVE_MONITORS}`);
+  }
+
+  const effectiveConfig: MonitorConfig = {
+    ...config,
+    intervalSec: Math.max(config.intervalSec, MIN_MONITOR_INTERVAL_SEC),
+  };
+
   const state: MonitorState = {
     key,
-    config,
+    config: effectiveConfig,
     timer: setInterval(() => {
       void runCycle(state);
-    }, config.intervalSec * 1000),
+    }, effectiveConfig.intervalSec * 1000),
+    ttlTimer: setTimeout(() => {
+      try {
+        stopMonitor(effectiveConfig.walletAddress, effectiveConfig.chainId);
+      } catch {
+        // ignore auto-stop errors
+      }
+    }, MONITOR_TTL_SEC * 1000),
     running: true,
     initialized: false,
     seenAlertKeys: new Set<string>(),
@@ -208,7 +231,7 @@ export async function startMonitor(config: MonitorConfig) {
 
   monitors.set(key, state);
   await runCycle(state); // immediate first cycle
-  return getMonitorStatus(config.walletAddress, config.chainId);
+  return getMonitorStatus(effectiveConfig.walletAddress, effectiveConfig.chainId);
 }
 
 export function stopMonitor(walletAddress: string, chainId: number) {
@@ -216,6 +239,7 @@ export function stopMonitor(walletAddress: string, chainId: number) {
   const state = monitors.get(key);
   if (!state) return { stopped: false, reason: 'not-running' };
   clearInterval(state.timer);
+  if (state.ttlTimer) clearTimeout(state.ttlTimer);
   monitors.delete(key);
   return { stopped: true };
 }

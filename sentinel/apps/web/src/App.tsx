@@ -422,22 +422,29 @@ export function App() {
     [showAllAlerts, sortedAlerts],
   );
 
+  const pristineEnabled = aiStatus?.enabled === true;
+
   const hasHighRisk = useMemo(() => {
+    if (!pristineEnabled) return false;
     // Keep Pristine in urgent mode while at least one incident remains unresolved.
     if (openIncidents.length > 0) return true;
 
     // Pristine's urgent mode should reflect live monitor incidents, not baseline scan matches.
     const hasLiveMonitorRisk = monitorAlerts.some((a) => a.severity === 'high' || a.severity === 'critical');
     return hasLiveMonitorRisk || (demoMode && demoAlertActive);
-  }, [openIncidents.length, monitorAlerts, demoMode, demoAlertActive]);
+  }, [pristineEnabled, openIncidents.length, monitorAlerts, demoMode, demoAlertActive]);
 
   const pristineMessage = useMemo(() => {
+    if (!pristineEnabled) {
+      return 'Pristine copilot is currently off. The admin must enable AI to activate monitoring and guidance.';
+    }
+
     if (hasHighRisk) {
       return 'Heads up — I found an urgent wallet hygiene issue. A high-risk permission or contract is exposed right now. Let’s disinfect this immediately.';
     }
 
     return 'Hi! I’m Pristine — your personal wallet hygienist. Drop your wallet address and I’ll sniff out unsafe permissions, questionable contracts, and anything that needs disinfecting. If anything looks dirty, we’ll scrub it clean together.';
-  }, [hasHighRisk]);
+  }, [pristineEnabled, hasHighRisk]);
 
   const pristineImage = alertModeActive
     ? '/Pristine_alert.png'
@@ -446,6 +453,7 @@ export function App() {
       : '/Pristine_hover.png';
 
   function triggerPristineAlert(title: string, body: string) {
+    if (!pristineEnabled) return;
     setAlertModeActive(true);
     setDemoAlertActive(true);
     if (alertTimerRef.current) window.clearTimeout(alertTimerRef.current);
@@ -632,6 +640,10 @@ export function App() {
   }
 
   async function triggerTweetIncidentDemo() {
+    if (!pristineEnabled) {
+      setError('Pristine is disabled until AI is enabled by admin.');
+      return;
+    }
     setError(null);
     try {
       const result = await apiPost<{ ok: boolean; event?: DemoEvent }>('/demo/trigger-tweet', {
@@ -725,6 +737,10 @@ export function App() {
   }
 
   async function triggerRiskyTxDemo() {
+    if (!pristineEnabled) {
+      setError('Pristine is disabled until AI is enabled by admin.');
+      return;
+    }
     setError(null);
     try {
       const result = await apiPost<{ ok: boolean; event?: DemoEvent }>('/demo/trigger-risky-tx', {
@@ -795,6 +811,10 @@ export function App() {
   }
 
   async function startBackgroundMonitor() {
+    if (!pristineEnabled) {
+      setError('Pristine is disabled until AI is enabled by admin.');
+      return;
+    }
     setMonitorStarting(true);
     setError(null);
     try {
@@ -874,7 +894,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!activeIncident) {
+    if (!pristineEnabled || !activeIncident) {
       setIncidentExplain(null);
       setIncidentExplainLoading(false);
       return;
@@ -902,20 +922,33 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [activeIncident]);
+  }, [activeIncident, pristineEnabled]);
 
   useEffect(() => {
-    if (!monitorStatus.running) return;
+    if (!pristineEnabled || !monitorStatus.running) return;
     const timer = setInterval(() => {
       void refreshMonitor();
       void pollDemoEvents();
     }, 3000);
     return () => clearInterval(timer);
-  }, [monitorStatus.running, walletAddress, effectiveChainId]);
+  }, [pristineEnabled, monitorStatus.running, walletAddress, effectiveChainId]);
 
   useEffect(() => {
     setShowAllAlerts(false);
   }, [walletAddress]);
+
+  useEffect(() => {
+    if (aiStatus && !pristineEnabled) {
+      setAlertModeActive(false);
+      setDemoAlertActive(false);
+      setMonitorAlerts([]);
+      setIncidentHistory([]);
+      setIncidentViewIndex(0);
+      setIncidentExplain(null);
+      setIncidentExplainLoading(false);
+      setMonitorStatus((prev) => (prev.running ? { running: false } : prev));
+    }
+  }, [aiStatus, pristineEnabled]);
 
   useEffect(() => {
     try {
@@ -962,6 +995,10 @@ export function App() {
   }, []);
 
   async function toggleMonitor() {
+    if (!pristineEnabled) {
+      setError('Pristine is disabled until AI is enabled by admin.');
+      return;
+    }
     if (monitorStarting || loading) return;
     if (monitorStatus.running) {
       await stopBackgroundMonitor();
@@ -1099,7 +1136,8 @@ export function App() {
           type="button"
           className={voiceAlertsEnabled ? 'state-on' : 'state-off'}
           onClick={togglePristineAlerts}
-          title="Turn Pristine sound + browser notification alerts on or off."
+          disabled={!pristineEnabled}
+          title={pristineEnabled ? 'Turn Pristine sound + browser notification alerts on or off.' : 'Pristine disabled while AI is off.'}
         >
           {voiceAlertsEnabled ? 'Pristine alerts ON' : 'Pristine alerts OFF'}
         </button>
@@ -1108,10 +1146,12 @@ export function App() {
             type="button"
             className={monitorStatus.running ? 'state-on' : 'state-off'}
             onClick={toggleMonitor}
-            disabled={monitorStarting || loading}
-            title={monitorStatus.running
-              ? 'Stop background monitoring for this wallet.'
-              : 'Start background monitoring for this wallet.'}
+            disabled={!pristineEnabled || monitorStarting || loading}
+            title={pristineEnabled
+              ? (monitorStatus.running
+                ? 'Stop background monitoring for this wallet.'
+                : 'Start background monitoring for this wallet.')
+              : 'Pristine disabled while AI is off.'}
           >
             {monitorStarting
               ? 'Starting monitor…'
@@ -1124,14 +1164,16 @@ export function App() {
         <button
           type="button"
           onClick={triggerTweetIncidentDemo}
-          title="Simulate a live exploit tweet incident so you can test alert flow."
+          disabled={!pristineEnabled}
+          title={pristineEnabled ? 'Simulate a live exploit tweet incident so you can test alert flow.' : 'Pristine disabled while AI is off.'}
         >
           Demo: exploit tweet alert
         </button>
         <button
           type="button"
           onClick={triggerRiskyTxDemo}
-          title="Simulate a risky approval transaction alert for testing."
+          disabled={!pristineEnabled}
+          title={pristineEnabled ? 'Simulate a risky approval transaction alert for testing.' : 'Pristine disabled while AI is off.'}
         >
           Demo: risky transaction alert
         </button>

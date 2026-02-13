@@ -459,6 +459,16 @@ li {
   border-color: #cf3d3d;
 }
 
+.pristine-float-bubble-offline {
+  border-color: #4b5567;
+  background: #232834;
+}
+
+.pristine-float-bubble-offline::after {
+  background: #232834;
+  border-color: #4b5567;
+}
+
 .pristine-modal-overlay {
   position: fixed;
   inset: 0;

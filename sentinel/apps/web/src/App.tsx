@@ -436,7 +436,7 @@ export function App() {
 
   const pristineMessage = useMemo(() => {
     if (!pristineEnabled) {
-      return 'Pristine copilot is currently off. The admin must enable AI to activate monitoring and guidance.';
+      return 'Pristine is getting some rest and is offline right now. Monitoring and guidance will be back once she wakes up.';
     }
 
     if (hasHighRisk) {
@@ -446,11 +446,13 @@ export function App() {
     return 'Hi! I’m Pristine — your personal wallet hygienist. Drop your wallet address and I’ll sniff out unsafe permissions, questionable contracts, and anything that needs disinfecting. If anything looks dirty, we’ll scrub it clean together.';
   }, [pristineEnabled, hasHighRisk]);
 
-  const pristineImage = alertModeActive
-    ? '/Pristine_alert.png'
-    : hasHighRisk
-      ? '/Pristine_under%20pressure.png'
-      : '/Pristine_hover.png';
+  const pristineImage = !pristineEnabled
+    ? '/Pristine_sleep.png'
+    : alertModeActive
+      ? '/Pristine_alert.png'
+      : hasHighRisk
+        ? '/Pristine_under%20pressure.png'
+        : '/Pristine_hover.png';
 
   function triggerPristineAlert(title: string, body: string) {
     if (!pristineEnabled) return;
@@ -1017,7 +1019,7 @@ export function App() {
       </header>
 
       <section className="pristine-hero" aria-live="polite">
-        <div className={`pristine-float-bubble ${hasHighRisk ? 'pristine-float-bubble-alert' : 'pristine-float-bubble-greeting'}`}>
+        <div className={`pristine-float-bubble ${!pristineEnabled ? 'pristine-float-bubble-offline' : hasHighRisk ? 'pristine-float-bubble-alert' : 'pristine-float-bubble-greeting'}`}>
           {hasHighRisk ? (
             <>
               <h3>{activeIncident?.title ?? '⚠️ I found something urgent'}</h3>
